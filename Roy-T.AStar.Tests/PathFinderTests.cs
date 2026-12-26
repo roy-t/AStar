@@ -53,6 +53,52 @@ namespace Roy_T.AStar.Tests
         }
 
         [Test]
+        public void ShouldFindPath__WhenGoalIsLastItemInHeap()
+        {
+            // S . . # #
+            // # . . # #
+            // # # . . E
+            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(5, 3), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1.0f));
+
+            grid.DisconnectNode(new GridPosition(3, 0));
+            grid.DisconnectNode(new GridPosition(4, 0));
+            grid.DisconnectNode(new GridPosition(0, 1));
+            grid.DisconnectNode(new GridPosition(3, 1));
+            grid.DisconnectNode(new GridPosition(4, 1));
+            grid.DisconnectNode(new GridPosition(0, 2));
+            grid.DisconnectNode(new GridPosition(1, 2));
+
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(4, 2), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges.Count, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void ShouldFindFastestPath__WhenNodesAreUpdatedDuringSearch()
+        {
+            // S . . . . .
+            // # . . . . .
+            // . . . . . .
+            // . . . . . .
+            // . . # . # .
+            // . . . . # E
+            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(6, 6), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1.0f));
+
+            grid.DisconnectNode(new GridPosition(0, 1));
+            grid.DisconnectNode(new GridPosition(2, 4));
+            grid.DisconnectNode(new GridPosition(4, 4));
+            grid.DisconnectNode(new GridPosition(4, 5));
+
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(5, 5), grid);
+
+            // Four diagonal and two straight steps
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges.Count, Is.EqualTo(6));
+            Assert.That(path.Duration.Seconds, Is.EqualTo(7.657f).Within(0.001f));
+        }
+
+        [Test]
         public void ShouldFindPath__StartNodeIsEndNode()
         {
             var node = new Node(Position.Zero);
