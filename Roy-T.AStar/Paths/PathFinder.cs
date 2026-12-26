@@ -27,7 +27,8 @@ namespace Roy_T.AStar.Paths
             var startNode = grid.GetNode(start);
             var endNode = grid.GetNode(end);
 
-            var maximumVelocity = grid.GetAllNodes().SelectMany(n => n.Outgoing).Select(e => e.TraversalVelocity).Max();
+            // Without connections any velocity will do
+            var maximumVelocity = grid.GetAllNodes().SelectMany(n => n.Outgoing).Select(e => e.TraversalVelocity).DefaultIfEmpty(Velocity.FromMetersPerSecond(1.0f)).Max();
 
             return this.FindPath(startNode, endNode, maximumVelocity);
         }
