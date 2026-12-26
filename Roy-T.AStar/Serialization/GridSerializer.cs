@@ -92,7 +92,6 @@ namespace Roy_T.AStar.Serialization
                 Position = node.Position.ToDto(),
                 GridPosition = nodeToGridPositionDict[node].ToDto(),
                 OutGoingEdges = node.Outgoing.ToDto(nodeToGridPositionDict),
-                IncomingEdges = node.Incoming.ToDto(nodeToGridPositionDict),
             };
         }
 

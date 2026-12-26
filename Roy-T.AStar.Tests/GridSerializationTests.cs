@@ -14,6 +14,18 @@ namespace Roy_T.AStar.Tests
     public sealed class GridSerializationTests
     {
         [Test]
+        public void ShouldSaveEveryConnectionOnce()
+        {
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(2, 1),
+                new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+
+            var stringGrid = GridSerializer.SerializeGrid(grid);
+
+            // One connection there and one back
+            Assert.That(stringGrid.Split(new[] { "<EdgeDto>" }, StringSplitOptions.None).Length - 1, Is.EqualTo(2));
+        }
+
+        [Test]
         public void GraphIsEqualAfterSerializeAndDeSerialize()
         {
             var grid = Grid.CreateGridWithLateralConnections(new GridSize(2, 4),
