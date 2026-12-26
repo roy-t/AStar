@@ -38,7 +38,8 @@ namespace Roy_T.AStar.Collections
 
         public void Remove(T item)
         {
-            var index = this.Items.IndexOf(item);
+            // Start at the end, the items that a search removes are more often close to the end than to the start
+            var index = this.Items.LastIndexOf(item);
             if (index < 0)
             {
                 return;
