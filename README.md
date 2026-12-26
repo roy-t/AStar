@@ -97,6 +97,28 @@ Previous versions, before 3.0, had a few features that are no longer available i
 ### Corner cutting
 If you disconnect a node from a grid at grid position (1,1), using `grid.DisconnectNode` you can also remove the diagonal connections from (0, 1) to (1, 0), (1, 0) to (2, 1), (2, 1) to (1, 2), (1, 2), to (0, 1) using the `grid.RemoveDiagonalConnectionsIntersectingWithNode` method. This mimics the behavior of preventing corner cutting, which was available in the path finder settings in previous versions, but is more efficient.
 
+### Blocking and reopening cells
+`grid.DisconnectNode` removes all connections of a cell, both into and out of it. `grid.AddEdge` adds a connection in one direction only. So to reopen a cell, add both directions for every neighbour. For the grid from the first example:
+
+```csharp
+var cell = new GridPosition(1, 1);
+var neighbours = new[] { new GridPosition(1, 0), new GridPosition(2, 1), new GridPosition(1, 2), new GridPosition(0, 1) };
+
+// Block the cell
+grid.DisconnectNode(cell);
+
+// Reopen the cell
+foreach (var neighbour in neighbours)
+{
+    grid.AddEdge(cell, neighbour, traversalVelocity);
+    grid.AddEdge(neighbour, cell, traversalVelocity);
+}
+```
+
+In a grid with only diagonal connections, use the diagonal neighbours instead. In a grid with both, use all eight. Skip neighbours that are outside the grid or still blocked.
+
+If you also used `grid.RemoveDiagonalConnectionsIntersectingWithNode`, add the diagonals that it removed again too. Leave out diagonals that go past a cell that is still blocked.
+
 ### Movement patterns
 If you have a grid you can mimic certain movement patterns. For example creating a grid using `Grids.CreateGridWithLateralConnections` will give you a grid where every agent can move only up/down and left/right between cells (like a rook in chess). You can also use `Grids.CreateGridWithDiagonalConnections` (your agent can move diagonally, like a bishop) or `Grid.CreateGridWithLateralAndDiagonalConnections` (your agent cann move both diagonally and laterally, like a queen). This method mimics movement patterns, but is more efficient.
 
