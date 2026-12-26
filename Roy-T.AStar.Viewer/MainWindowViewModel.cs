@@ -258,6 +258,7 @@ namespace Roy_T.AStar.Viewer
             }
             else
             {
+                this.Outcome = string.Empty;
                 this.ClearPath();
             }
         }
