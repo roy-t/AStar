@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Roy_T.AStar.Grids;
 using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Graphs
@@ -17,6 +18,11 @@ namespace Roy_T.AStar.Graphs
         public IList<IEdge> Outgoing { get; }
 
         public Position Position { get; }
+
+        /// <summary>
+        /// The position in the grid that this node was last added to. Use Grid.Contains to see if it is still there
+        /// </summary>
+        internal GridPosition GridPosition { get; set; }
 
         public void Connect(INode node, Velocity traversalVelocity)
         {
