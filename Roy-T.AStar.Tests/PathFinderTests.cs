@@ -104,6 +104,25 @@ namespace Roy_T.AStar.Tests
         }
 
         [Test]
+        public void ShouldFindPath__AfterLargeSearch()
+        {
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(101, 101), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+            var unreachable = new Node(new Position(200, 200));
+
+            // Goes through all nodes
+            var closest = this.PathFinder.FindPath(grid.GetNode(new GridPosition(0, 0)), unreachable, Velocity.FromMetersPerSecond(1));
+            Assert.That(closest.Type, Is.EqualTo(PathType.ClosestApproach));
+            Assert.That(closest.Edges.Count, Is.EqualTo(200));
+
+            for (var i = 0; i < 200; i++)
+            {
+                var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(3, 0), grid, Velocity.FromMetersPerSecond(1));
+                Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+                Assert.That(path.Edges.Count, Is.EqualTo(3));
+            }
+        }
+
+        [Test]
         public void ShouldFindPath_GraphWithDeadEnds()
         {
             var nodeCenter = new Node(new Position(10, 10));
