@@ -37,17 +37,16 @@ namespace Roy_T.AStar.Benchmark
         /// </summary>        
         public static void DisconnectRandomNodes(Grid grid)
         {
-            var z = 0;
+            // A fixed seed, so every run has the same holes
+            var random = new System.Random(42);
             for (var y = 2; y < grid.Rows - 2; y++)
             {
                 for (var x = 2; x < grid.Columns - 2; x++)
                 {
-                    var rand = RandomNumbers[z];
-                    if (rand < 50)
+                    if (random.Next(100) < 50)
                     {
                         grid.DisconnectNode(new GridPosition(x, y));
                     }
-                    z = (z + 1) % RandomNumbers.Length;
                 }
             }
         }
