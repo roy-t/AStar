@@ -1,0 +1,6 @@
+<!-- XmlSerializer looks up the constructors and properties at runtime, without this they are removed when an app is trimmed -->
+<linker>
+  <assembly fullname="Roy-T.AStar">
+    <type fullname="Roy_T.AStar.Serialization.*Dto" preserve="all" required="false" />
+  </assembly>
+</linker>
