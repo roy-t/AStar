@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Text;
 using System.Windows;
 using DynamicData;
 using Microsoft.Win32;
@@ -117,7 +118,7 @@ namespace Roy_T.AStar.Viewer
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = "XML file (*.xml)|*.xml";
             if (saveFileDialog.ShowDialog() == true)
-                File.WriteAllText(saveFileDialog.FileName, GridSerializer.SerializeGrid(this.grid));
+                File.WriteAllText(saveFileDialog.FileName, GridSerializer.SerializeGrid(this.grid), Encoding.Unicode);
         }
 
         private void OpenGrid()
