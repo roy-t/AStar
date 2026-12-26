@@ -8,18 +8,20 @@ namespace Roy_T.AStar.Viewer.Model
     {
         private NodeState nodeState;
 
-        public NodeModel(INode node, GridPosition gridPosition)
+        public NodeModel(INode node, GridPosition gridPosition, float scale)
         {
             this.Node = node;
             this.GridPosition = gridPosition;
+            this.Scale = scale;
             this.nodeState = NodeState.None;
         }
 
         public INode Node { get; }
         public GridPosition GridPosition { get; }
+        public float Scale { get; }
 
-        public float X => this.Node.Position.X;
-        public float Y => this.Node.Position.Y;
+        public float X => this.Node.Position.X * this.Scale;
+        public float Y => this.Node.Position.Y * this.Scale;
 
         public NodeState NodeState
         {

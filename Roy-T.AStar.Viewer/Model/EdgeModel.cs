@@ -6,9 +6,12 @@ namespace Roy_T.AStar.Viewer.Model
 {
     internal class EdgeModel : ReactiveObject
     {
-        public EdgeModel(IEdge edge)
+        private readonly float Scale;
+
+        public EdgeModel(IEdge edge, float scale)
         {
             this.Edge = edge;
+            this.Scale = scale;
         }
 
         public Velocity Velocity
@@ -23,10 +26,10 @@ namespace Roy_T.AStar.Viewer.Model
 
         public IEdge Edge { get; }
 
-        public float X1 => this.Edge.Start.Position.X;
-        public float Y1 => this.Edge.Start.Position.Y;
-        public float X2 => this.Edge.End.Position.X;
-        public float Y2 => this.Edge.End.Position.Y;
+        public float X1 => this.Edge.Start.Position.X * this.Scale;
+        public float Y1 => this.Edge.Start.Position.Y * this.Scale;
+        public float X2 => this.Edge.End.Position.X * this.Scale;
+        public float Y2 => this.Edge.End.Position.Y * this.Scale;
 
         public float Z => 1;
 

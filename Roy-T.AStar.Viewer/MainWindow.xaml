@@ -37,8 +37,8 @@
                         <TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="12" Foreground="White" FontFamily="Lucida Sans Typewriter">
                             <TextBlock.Text>
                                 <MultiBinding StringFormat="{}{0:F0}, {1:F0}">
-                                    <Binding Path="X" />
-                                    <Binding Path="Y" />
+                                    <Binding Path="Node.Position.X" Mode="OneTime" />
+                                    <Binding Path="Node.Position.Y" Mode="OneTime" />
                                 </MultiBinding>
                             </TextBlock.Text>
                         </TextBlock>
@@ -83,11 +83,11 @@
             </MenuItem>
         </Menu>
         <GroupBox Margin="2 2 2 0" Header="Graph" Grid.Row="1">
-            <Grid>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding Models}" ItemTemplateSelector="{StaticResource selector}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <Canvas Margin="50"/>
+                            <local:GraphCanvas Margin="50,50,51,51"/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemContainerStyle>
@@ -98,7 +98,7 @@
                         </Style>
                     </ItemsControl.ItemContainerStyle>
                 </ItemsControl>
-            </Grid>
+            </ScrollViewer>
         </GroupBox>
         <GroupBox Margin="0 2 2 0" Header="HeatMap" Grid.Row="1" Grid.Column="1">
             <Grid>

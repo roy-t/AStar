@@ -245,11 +245,12 @@ namespace Roy_T.AStar.Viewer
 
                 this.ClearPath();
 
+                var scale = this.startNode.Scale;
                 var toAdd = new List<PathEdgeModel>();
 
                 foreach (var edge in path.Edges)
                 {
-                    var edgeModel = new PathEdgeModel(edge.Start.Position.X, edge.Start.Position.Y, edge.End.Position.X, edge.End.Position.Y);
+                    var edgeModel = new PathEdgeModel(edge.Start.Position.X * scale, edge.Start.Position.Y * scale, edge.End.Position.X * scale, edge.End.Position.Y * scale);
                     toAdd.Add(edgeModel);
                 }
 
