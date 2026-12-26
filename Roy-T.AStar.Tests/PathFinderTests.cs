@@ -195,5 +195,49 @@ namespace Roy_T.AStar.Tests
 
             Assert.Throws<ArgumentOutOfRangeException>(() => this.PathFinder.FindPath(node, node, Velocity.FromMetersPerSecond(metersPerSecond)));
         }
+
+        [TestCase(2.0f, 35.0f)]
+        [TestCase(1.0f, 40.0f)]
+        public void ShouldKeepExtraTimeOfEdge__GateTakes30SecondsToOpen(float metersPerSecond, float expectedSeconds)
+        {
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(10, 0));
+            nodeA.Outgoing.Add(new CustomEdge(nodeA, nodeB, Duration.FromSeconds(35)));
+
+            var path = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromMetersPerSecond(metersPerSecond));
+
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(expectedSeconds)));
+        }
+
+        [Test]
+        public void ShouldUseSpeedOfAgent__EdgeTakesLessTimeThanSpeedLimit()
+        {
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(10, 0));
+            nodeA.Outgoing.Add(new CustomEdge(nodeA, nodeB, Duration.FromSeconds(1)));
+
+            var path = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromMetersPerSecond(1));
+
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(10)));
+        }
+
+        /// <summary>
+        /// 10 meters with a speed limit of 2 m/s, so that normally takes 5 seconds
+        /// </summary>
+        private sealed class CustomEdge : IEdge
+        {
+            public CustomEdge(INode start, INode end, Duration traversalDuration)
+            {
+                this.Start = start;
+                this.End = end;
+                this.TraversalDuration = traversalDuration;
+            }
+
+            public INode Start { get; }
+            public INode End { get; }
+            public Distance Distance => Distance.FromMeters(10);
+            public Velocity TraversalVelocity { get; set; } = Velocity.FromMetersPerSecond(2);
+            public Duration TraversalDuration { get; }
+        }
     }
 }

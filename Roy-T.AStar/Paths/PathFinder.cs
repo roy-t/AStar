@@ -134,8 +134,19 @@ namespace Roy_T.AStar.Paths
             => Distance.BeweenPositions(a.Position, b.Position) / maximumVelocity;
 
         internal static Duration TraversalDuration(IEdge edge, Velocity? agentVelocity)
-            => agentVelocity.HasValue && edge.TraversalVelocity > agentVelocity.Value
-                ? edge.Distance / agentVelocity.Value
-                : edge.TraversalDuration;
+        {
+            if (agentVelocity.HasValue && edge.TraversalVelocity > agentVelocity.Value)
+            {
+                var agentDuration = edge.Distance / agentVelocity.Value;
+
+                // A custom edge can take extra time, for example for a gate that has to open first
+                var normalDuration = edge.Distance / edge.TraversalVelocity;
+                return edge.TraversalDuration > normalDuration
+                    ? agentDuration + (edge.TraversalDuration - normalDuration)
+                    : agentDuration;
+            }
+
+            return edge.TraversalDuration;
+        }
     }
 }
