@@ -134,6 +134,12 @@ namespace Roy_T.AStar.Viewer
                 this.Models.AddRange(models);
 
                 this.startNode = this.Models.OfType<NodeModel>().FirstOrDefault();
+                if (this.startNode == null)
+                {
+                    // A grid without connections has nothing to show
+                    return;
+                }
+
                 this.startNode.NodeState = NodeState.Start;
 
                 this.endNode = this.Models.OfType<NodeModel>().LastOrDefault();
@@ -161,7 +167,7 @@ namespace Roy_T.AStar.Viewer
         {
             this.startNode = null;
             this.endNode = null;
-            this.outcome = string.Empty;
+            this.Outcome = string.Empty;
             this.Models.Clear();
         }
 
