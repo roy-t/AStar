@@ -20,7 +20,7 @@ namespace Roy_T.AStar.Viewer.Model
 
                     var node = grid.GetNode(gridPosition);
 
-                    if (node.Outgoing.Count > 0)
+                    if (node.Outgoing.Count > 0 || node.Incoming.Count > 0)
                     {
 
                         var nodeModel = new NodeModel(node, gridPosition);
