@@ -1,4 +1,5 @@
-﻿using NUnit.Framework;
+﻿using System;
+using NUnit.Framework;
 using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Grids;
 using Roy_T.AStar.Paths;
@@ -130,6 +131,69 @@ namespace Roy_T.AStar.Tests
             Assert.That(path.Edges.Count, Is.EqualTo(2));
             Assert.That(path.Distance, Is.EqualTo(Distance.FromMeters(20)));
             Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(20)));
+        }
+
+        [Test]
+        public void ShouldUseSpeedOfAgent__AgentIsSlowerThanSpeedLimit()
+        {
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(100, 0));
+
+            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(50));
+
+            var car = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromMetersPerSecond(100));
+            var bike = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromMetersPerSecond(25));
+
+            Assert.That(car.Duration, Is.EqualTo(Duration.FromSeconds(2)));
+            Assert.That(bike.Duration, Is.EqualTo(Duration.FromSeconds(4)));
+        }
+
+        [Test]
+        public void ShouldFindFastestPath__AgentIsSlowerThanSpeedLimit()
+        {
+            // A direct road and a longer but faster road via C
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(10000, 0));
+            var nodeC = new Node(new Position(5000, 5000));
+
+            nodeA.Connect(nodeB, Velocity.FromKilometersPerHour(25));
+            nodeA.Connect(nodeC, Velocity.FromKilometersPerHour(100));
+            nodeC.Connect(nodeB, Velocity.FromKilometersPerHour(100));
+
+            var car = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromKilometersPerHour(100));
+            var bike = this.PathFinder.FindPath(nodeA, nodeB, Velocity.FromKilometersPerHour(25));
+
+            Assert.That(car.Edges.Count, Is.EqualTo(2));
+            Assert.That(bike.Edges.Count, Is.EqualTo(1));
+            Assert.That(bike.Duration.Seconds, Is.EqualTo(24 * 60).Within(0.1f));
+        }
+
+        [Test]
+        public void ShouldUseSpeedLimits__NoSpeedGiven()
+        {
+            // The fastest edge starts at a node that is not in the grid
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(2, 0));
+            var nodeC = new Node(new Position(1, 0));
+
+            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
+            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(10));
+
+            var grid = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeA }, { nodeB } });
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(1.1f)));
+        }
+
+        [TestCase(0.0f)]
+        [TestCase(-1.0f)]
+        [TestCase(float.NaN)]
+        public void ShouldThrow__InvalidMaximumVelocity(float metersPerSecond)
+        {
+            var node = new Node(Position.Zero);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => this.PathFinder.FindPath(node, node, Velocity.FromMetersPerSecond(metersPerSecond)));
         }
     }
 }
