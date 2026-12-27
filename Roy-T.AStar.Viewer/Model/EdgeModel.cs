@@ -4,7 +4,7 @@ using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Viewer.Model
 {
-    internal class EdgeModel : ReactiveObject
+    internal sealed class EdgeModel : ReactiveObject
     {
         public EdgeModel(IEdge edge)
         {

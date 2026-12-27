@@ -3,7 +3,7 @@ using BenchmarkDotNet.Running;
 
 namespace Roy_T.AStar.Benchmark
 {
-    public class Program
+    internal static class Program
     {
         static void Main(string[] _)
         {

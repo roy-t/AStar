@@ -3,7 +3,7 @@ using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Benchmark
 {
-    public static class GridBuilder
+    internal static class GridBuilder
     {
         private static readonly float[] RandomNumbers = new float[]
         {

@@ -45,6 +45,11 @@ namespace Roy_T.AStar.Grids
 
         public static Grid CreateGridFrom2DArrayOfNodes(Node[,] nodes)
         {
+            if (nodes == null)
+            {
+                throw new ArgumentNullException(nameof(nodes));
+            }
+
             return new Grid(nodes);
         }
 

@@ -1,6 +1,6 @@
 ﻿namespace Roy_T.AStar.Viewer.Model
 {
-    public enum NodeState
+    internal enum NodeState
     {
         Start,
         End,

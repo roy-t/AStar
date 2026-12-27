@@ -1,7 +1,9 @@
-﻿namespace Roy_T.AStar.Serialization
+﻿using System.Collections.ObjectModel;
+
+namespace Roy_T.AStar.Serialization
 {
     public class GridDto
     {
-        public NodeDto[][] Nodes { get; set; }
+        public Collection<Collection<NodeDto>> Nodes { get; } = new Collection<Collection<NodeDto>>();
     }
 }

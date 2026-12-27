@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Graphs
@@ -20,6 +21,11 @@ namespace Roy_T.AStar.Graphs
 
         public void Connect(INode node, Velocity traversalVelocity)
         {
+            if (node == null)
+            {
+                throw new ArgumentNullException(nameof(node));
+            }
+
             var edge = new Edge(this, node, traversalVelocity);
             this.Outgoing.Add(edge);
             node.Incoming.Add(edge);
@@ -27,6 +33,11 @@ namespace Roy_T.AStar.Graphs
 
         public void Disconnect(INode node)
         {
+            if (node == null)
+            {
+                throw new ArgumentNullException(nameof(node));
+            }
+
             for (var i = this.Outgoing.Count - 1; i >= 0; i--)
             {
                 var edge = this.Outgoing[i];

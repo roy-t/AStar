@@ -1,9 +1,11 @@
 ﻿using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Grids;
 using Roy_T.AStar.Primitives;
+using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace Roy_T.AStar.Serialization
@@ -12,6 +14,11 @@ namespace Roy_T.AStar.Serialization
     {
         public static string SerializeGrid(Grid grid)
         {
+            if (grid == null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
             var gridDto = grid.ToDto();
             XmlSerializer xmlSerializer = new XmlSerializer(gridDto.GetType());
 
@@ -26,12 +33,13 @@ namespace Roy_T.AStar.Serialization
         {
             XmlSerializer xmlSerializer = new XmlSerializer(typeof(GridDto));
             using (StringReader textReader = new StringReader(gridString))
+            using (XmlReader xmlReader = XmlReader.Create(textReader))
             {
-                var gridDto = (GridDto)xmlSerializer.Deserialize(textReader);
-                Node[,] nodes = new Node[gridDto.Nodes.Length, gridDto.Nodes[0].Length];
-                for (int i = 0; i < gridDto.Nodes.Length; i++)
+                var gridDto = (GridDto)xmlSerializer.Deserialize(xmlReader);
+                Node[,] nodes = new Node[gridDto.Nodes.Count, gridDto.Nodes[0].Count];
+                for (int i = 0; i < gridDto.Nodes.Count; i++)
                 {
-                    for (int j = 0; j < gridDto.Nodes[0].Length; j++)
+                    for (int j = 0; j < gridDto.Nodes[0].Count; j++)
                     {
                         var nodeDto = gridDto.Nodes[i][j];
                         var node = new Node(nodeDto.Position.FromDto());
@@ -39,9 +47,9 @@ namespace Roy_T.AStar.Serialization
                     }
                 }
 
-                for (int i = 0; i < gridDto.Nodes.Length; i++)
+                for (int i = 0; i < gridDto.Nodes.Count; i++)
                 {
-                    for (int j = 0; j < gridDto.Nodes[0].Length; j++)
+                    for (int j = 0; j < gridDto.Nodes[0].Count; j++)
                     {
                         var nodeDto = gridDto.Nodes[i][j];
                         var node = nodes[i, j];
@@ -60,7 +68,7 @@ namespace Roy_T.AStar.Serialization
         private static GridDto ToDto(this Grid grid)
         {
             var nodeToGridPositionDict = new Dictionary<INode, GridPosition>();
-            NodeDto[][] nodes = new NodeDto[grid.Columns][];
+            var gridDto = new GridDto();
             for (int i = 0; i < grid.Columns; i++)
             {
                 for (int j = 0; j < grid.Rows; j++)
@@ -72,33 +80,32 @@ namespace Roy_T.AStar.Serialization
 
             for (int i = 0; i < grid.Columns; i++)
             {
-                nodes[i] = new NodeDto[grid.Rows];
+                var column = new Collection<NodeDto>();
                 for (int j = 0; j < grid.Rows; j++)
                 {
-                    nodes[i][j] = grid.GetNode(new GridPosition(i, j)).ToDto(nodeToGridPositionDict);
+                    column.Add(grid.GetNode(new GridPosition(i, j)).ToDto(nodeToGridPositionDict));
                 }
+
+                gridDto.Nodes.Add(column);
             }
 
-            return new GridDto
-            {
-                Nodes = nodes
-            };
+            return gridDto;
         }
 
         private static NodeDto ToDto(this INode node, Dictionary<INode, GridPosition> nodeToGridPositionDict)
         {
-            return new NodeDto
+            var nodeDto = new NodeDto
             {
                 Position = node.Position.ToDto(),
-                GridPosition = nodeToGridPositionDict[node].ToDto(),
-                OutGoingEdges = node.Outgoing.ToDto(nodeToGridPositionDict),
-                IncomingEdges = node.Incoming.ToDto(nodeToGridPositionDict),
+                GridPosition = nodeToGridPositionDict[node].ToDto()
             };
-        }
 
-        private static List<EdgeDto> ToDto(this IList<IEdge> edge, Dictionary<INode, GridPosition> nodeToGridPositionDict)
-        {
-            return edge.Select(e => e.ToDto(nodeToGridPositionDict)).ToList();
+            foreach (var edge in node.Outgoing)
+            {
+                nodeDto.OutGoingEdges.Add(edge.ToDto(nodeToGridPositionDict));
+            }
+
+            return nodeDto;
         }
 
         private static EdgeDto ToDto(this IEdge edge, Dictionary<INode, GridPosition> nodeToGridPositionDict)

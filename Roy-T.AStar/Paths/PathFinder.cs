@@ -1,5 +1,5 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System;
+using System.Collections.Generic;
 using Roy_T.AStar.Collections;
 using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Grids;
@@ -25,6 +25,11 @@ namespace Roy_T.AStar.Paths
         /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>        
         public Path FindPath(GridPosition start, GridPosition end, Grid grid, Velocity maximumVelocity)
         {
+            if (grid == null)
+            {
+                throw new ArgumentNullException(nameof(grid));
+            }
+
             var startNode = grid.GetNode(start);
             var endNode = grid.GetNode(end);
 
@@ -34,6 +39,16 @@ namespace Roy_T.AStar.Paths
         /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
         public Path FindPath(INode start, INode goal, Velocity maximumVelocity)
         {
+            if (start == null)
+            {
+                throw new ArgumentNullException(nameof(start));
+            }
+
+            if (goal == null)
+            {
+                throw new ArgumentNullException(nameof(goal));
+            }
+
             this.ResetState();
             this.AddFirstNode(start, goal, maximumVelocity);
 
@@ -111,6 +126,18 @@ namespace Roy_T.AStar.Paths
         }
 
         public static Duration ExpectedDuration(INode a, INode b, Velocity maximumVelocity)
-            => Distance.BeweenPositions(a.Position, b.Position) / maximumVelocity;
+        {
+            if (a == null)
+            {
+                throw new ArgumentNullException(nameof(a));
+            }
+
+            if (b == null)
+            {
+                throw new ArgumentNullException(nameof(b));
+            }
+
+            return Distance.BeweenPositions(a.Position, b.Position) / maximumVelocity;
+        }
     }
 }

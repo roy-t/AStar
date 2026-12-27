@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.ObjectModel;
 
 namespace Roy_T.AStar.Serialization
 {
@@ -6,7 +6,6 @@ namespace Roy_T.AStar.Serialization
     {
         public PositionDto Position { get; set; }
         public GridPositionDto GridPosition { get; set; }
-        public List<EdgeDto> IncomingEdges { get; set; }
-        public List<EdgeDto> OutGoingEdges { get; set; }
+        public Collection<EdgeDto> OutGoingEdges { get; } = new Collection<EdgeDto>();
     }
 }

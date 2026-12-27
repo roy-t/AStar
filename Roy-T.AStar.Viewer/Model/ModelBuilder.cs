@@ -6,7 +6,7 @@ using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Viewer.Model
 {
-    internal sealed class ModelBuilder
+    internal static class ModelBuilder
     {
         public static IEnumerable<ReactiveObject> BuildModel(Grid grid, Action<NodeModel> leftClick, Action<NodeModel> rightClick)
         {

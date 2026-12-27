@@ -1,0 +1,38 @@
+# Only contains exceptions for code analysis rules that can't be followed in this repository
+
+[*.cs]
+# The Roy_T namespace is part of the public API
+dotnet_diagnostic.CA1707.severity = none
+
+[Roy-T.AStar/**.cs]
+# Fixing these would break the public API
+# IEdge.End is a reserved keyword in Visual Basic
+dotnet_diagnostic.CA1716.severity = none
+# Grids are created from a Node[,]
+dotnet_diagnostic.CA1814.severity = none
+# Named alternatives for operators, such as Add for +
+dotnet_diagnostic.CA2225.severity = none
+
+[Roy-T.AStar.Tests/**.cs]
+# Test fixtures are public by convention
+dotnet_diagnostic.CA1515.severity = none
+
+[Roy-T.AStar.Benchmark/Benchmarks.cs]
+# BenchmarkDotNet needs a public class
+dotnet_diagnostic.CA1515.severity = none
+
+[Roy-T.AStar.Viewer/*.xaml.cs]
+# WPF generates the other half of these classes as public
+dotnet_diagnostic.CA1515.severity = none
+
+[Roy-T.AStar.Viewer/{EdgeSpeedColorConverter,GraphDataTemplateSelector,NodeStateColorConverter}.cs]
+# Created in MainWindow.xaml
+dotnet_diagnostic.CA1812.severity = none
+
+[Roy-T.AStar.Viewer/Model/*.cs]
+# Data bindings in MainWindow.xaml need instance properties
+dotnet_diagnostic.CA1822.severity = none
+
+[Roy-T.AStar.Viewer/MainWindowViewModel.cs]
+# Random velocities don't have to be secure
+dotnet_diagnostic.CA5394.severity = none

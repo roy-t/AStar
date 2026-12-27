@@ -9,6 +9,16 @@ namespace Roy_T.AStar.Graphs
 
         public Edge(INode start, INode end, Velocity traversalVelocity)
         {
+            if (start == null)
+            {
+                throw new ArgumentNullException(nameof(start));
+            }
+
+            if (end == null)
+            {
+                throw new ArgumentNullException(nameof(end));
+            }
+
             this.Start = start;
             this.End = end;
 
