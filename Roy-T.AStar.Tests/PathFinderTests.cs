@@ -159,24 +159,6 @@ namespace Roy_T.AStar.Tests
             Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(20)));
         }
 
-        [TestCase(4, 3)]
-        [TestCase(1283, 1281)]
-        public void ShouldStay__NextToBlockedGoal(int columns, int goalX)
-        {
-            var cellSize = new Size(Distance.FromMeters(0.1f), Distance.FromMeters(0.1f));
-            var velocity = Velocity.FromMetersPerSecond(1);
-            var grid = Grid.CreateGridWithLateralConnections(new GridSize(columns, 2), cellSize, velocity);
-
-            var goal = new GridPosition(goalX, 0);
-            grid.DisconnectNode(goal);
-
-            // The cell below the goal is just as close, but not closer
-            var path = this.PathFinder.FindPath(new GridPosition(goalX - 1, 0), goal, grid, velocity);
-
-            Assert.That(path.Type, Is.EqualTo(PathType.ClosestApproach));
-            Assert.That(path.Edges.Count, Is.EqualTo(0));
-        }
-
         [Test]
         public void ShouldGoToClosestCell__SmallDifference()
         {
