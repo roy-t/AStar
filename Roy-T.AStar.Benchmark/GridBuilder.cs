@@ -58,11 +58,14 @@ namespace Roy_T.AStar.Benchmark
         /// </summary>        
         public static void DisconnectDiagonallyExceptForOneNode(Grid grid)
         {
-            for (var i = grid.Rows - 1; i >= 0; i--)
+            for (var y = 0; y < grid.Rows; y++)
             {
-                if (i != (grid.Rows / 2) - 1)
+                if (y != (grid.Rows / 2) - 1)
                 {
-                    grid.DisconnectNode(new GridPosition(i, i));
+                    // From the top right to the bottom left, without gaps between the corners
+                    var position = new GridPosition(grid.Columns - 1 - y, y);
+                    grid.DisconnectNode(position);
+                    grid.RemoveDiagonalConnectionsIntersectingWithNode(position);
                 }
             }
         }

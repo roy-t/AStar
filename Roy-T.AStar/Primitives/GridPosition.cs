@@ -27,6 +27,6 @@ namespace Roy_T.AStar.Primitives
 
         public bool Equals(GridPosition other) => this.X == other.X && this.Y == other.Y;
 
-        public override int GetHashCode() => -1609761766 + this.X + this.Y;
+        public override int GetHashCode() => (this.X * 397) ^ this.Y;
     }
 }

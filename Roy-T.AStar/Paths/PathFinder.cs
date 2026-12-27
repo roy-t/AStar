@@ -17,16 +17,7 @@ namespace Roy_T.AStar.Paths
             this.Interesting = new SearchHeap(this.Nodes);
         }
 
-        public Path FindPath(GridPosition start, GridPosition end, Grid grid)
-        {
-            var startNode = grid.GetNode(start);
-            var endNode = grid.GetNode(end);
-
-            var maximumVelocity = FindMaximumVelocity(grid);
-
-            return this.FindPath(startNode, endNode, maximumVelocity, null);
-        }
-
+        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
         public Path FindPath(GridPosition start, GridPosition end, Grid grid, Velocity maximumVelocity)
         {
             var startNode = grid.GetNode(start);
@@ -35,6 +26,7 @@ namespace Roy_T.AStar.Paths
             return this.FindPath(startNode, endNode, maximumVelocity);
         }
 
+        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
         public Path FindPath(INode start, INode goal, Velocity maximumVelocity)
         {
             if (!(maximumVelocity.MetersPerSecond > 0.0f))
@@ -43,11 +35,6 @@ namespace Roy_T.AStar.Paths
                     nameof(maximumVelocity), $"Argument {nameof(maximumVelocity)} is {maximumVelocity} but should be > 0.0 m/s");
             }
 
-            return this.FindPath(start, goal, maximumVelocity, maximumVelocity);
-        }
-
-        private Path FindPath(INode start, INode goal, Velocity maximumVelocity, Velocity? agentVelocity)
-        {
             this.Interesting.Clear();
             this.Nodes.StartSearch(start, goal);
 
@@ -60,7 +47,7 @@ namespace Roy_T.AStar.Paths
                 var node = this.Nodes[id].Node;
                 if (node == goal)
                 {
-                    return this.ConstructPathTo(id, PathType.Complete, agentVelocity);
+                    return this.ConstructPathTo(id, PathType.Complete, maximumVelocity);
                 }
 
                 if (this.Nodes[id].ExpectedRemainingTime < this.Nodes[closestToGoal].ExpectedRemainingTime
@@ -78,7 +65,7 @@ namespace Roy_T.AStar.Paths
                     var edge = outgoing[i];
                     var oppositeNode = edge.End;
                     var oppositeId = this.Nodes.GetId(oppositeNode);
-                    var costSoFar = durationSoFar + TraversalDuration(edge, agentVelocity);
+                    var costSoFar = durationSoFar + TraversalDuration(edge, maximumVelocity);
 
                     if (this.Nodes.IsFound(oppositeId))
                     {
@@ -91,7 +78,7 @@ namespace Roy_T.AStar.Paths
                 }
             }
 
-            return this.ConstructPathTo(closestToGoal, PathType.ClosestApproach, agentVelocity);
+            return this.ConstructPathTo(closestToGoal, PathType.ClosestApproach, maximumVelocity);
         }
 
         /// <summary>
@@ -156,50 +143,6 @@ namespace Roy_T.AStar.Paths
             edges.Reverse();
 
             return new Path(type, edges, agentVelocity);
-        }
-
-        private static Velocity FindMaximumVelocity(Grid grid)
-        {
-            var maximumVelocity = Velocity.FromMetersPerSecond(0.0f);
-            var nodes = new List<INode>(grid.GetAllNodes());
-            var outside = new HashSet<INode>(ReferenceComparer.Instance);
-
-            for (var i = 0; i < nodes.Count; i++)
-            {
-                if (nodes[i] == null)
-                {
-                    continue;
-                }
-
-                foreach (var edge in nodes[i].Outgoing)
-                {
-                    if (edge.TraversalVelocity > maximumVelocity)
-                    {
-                        maximumVelocity = edge.TraversalVelocity;
-                    }
-
-                    // An edge can lead out of the grid, the nodes there can have faster edges
-                    if (!grid.Contains(edge.End) && outside.Add(edge.End))
-                    {
-                        nodes.Add(edge.End);
-                    }
-                }
-            }
-
-            // Without connections any velocity will do
-            return maximumVelocity.MetersPerSecond > 0.0f ? maximumVelocity : Velocity.FromMetersPerSecond(1.0f);
-        }
-
-        /// <summary>
-        /// A custom INode can have its own Equals, but here every node counts
-        /// </summary>
-        private sealed class ReferenceComparer : IEqualityComparer<INode>
-        {
-            public static readonly ReferenceComparer Instance = new ReferenceComparer();
-
-            public bool Equals(INode x, INode y) => ReferenceEquals(x, y);
-
-            public int GetHashCode(INode node) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(node);
         }
 
         public static Duration ExpectedDuration(INode a, INode b, Velocity maximumVelocity)

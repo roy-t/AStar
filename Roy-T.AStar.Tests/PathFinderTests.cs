@@ -27,7 +27,8 @@ namespace Roy_T.AStar.Tests
             var start = new GridPosition(0, 20);
             var end = new GridPosition(16, 2);
 
-            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(columns, rows), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1.0f));
+            var velocity = Velocity.FromMetersPerSecond(1.0f);
+            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(columns, rows), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), velocity);
 
             grid.DisconnectNode(new GridPosition(7, 3));
             grid.DisconnectNode(new GridPosition(8, 3));
@@ -48,10 +49,10 @@ namespace Roy_T.AStar.Tests
             grid.DisconnectNode(new GridPosition(14, 11));
             grid.DisconnectNode(new GridPosition(14, 12));
 
-            var pathA = this.PathFinder.FindPath(start, end, grid);
+            var pathA = this.PathFinder.FindPath(start, end, grid, velocity);
             Assert.That(pathA.Edges.Count < 32);
 
-            var pathB = this.PathFinder.FindPath(end, start, grid);
+            var pathB = this.PathFinder.FindPath(end, start, grid, velocity);
             Assert.That(pathB.Edges.Count < 32);
         }
 
@@ -61,7 +62,8 @@ namespace Roy_T.AStar.Tests
             // S . . # #
             // # . . # #
             // # # . . E
-            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(5, 3), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1.0f));
+            var velocity = Velocity.FromMetersPerSecond(1.0f);
+            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(5, 3), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), velocity);
 
             grid.DisconnectNode(new GridPosition(3, 0));
             grid.DisconnectNode(new GridPosition(4, 0));
@@ -71,7 +73,7 @@ namespace Roy_T.AStar.Tests
             grid.DisconnectNode(new GridPosition(0, 2));
             grid.DisconnectNode(new GridPosition(1, 2));
 
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(4, 2), grid);
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(4, 2), grid, velocity);
 
             Assert.That(path.Type, Is.EqualTo(PathType.Complete));
             Assert.That(path.Edges.Count, Is.EqualTo(4));
@@ -86,14 +88,15 @@ namespace Roy_T.AStar.Tests
             // . . . . . .
             // . . # . # .
             // . . . . # E
-            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(6, 6), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1.0f));
+            var velocity = Velocity.FromMetersPerSecond(1.0f);
+            var grid = Grid.CreateGridWithLateralAndDiagonalConnections(new GridSize(6, 6), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), velocity);
 
             grid.DisconnectNode(new GridPosition(0, 1));
             grid.DisconnectNode(new GridPosition(2, 4));
             grid.DisconnectNode(new GridPosition(4, 4));
             grid.DisconnectNode(new GridPosition(4, 5));
 
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(5, 5), grid);
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(5, 5), grid, velocity);
 
             // Four diagonal and two straight steps
             Assert.That(path.Type, Is.EqualTo(PathType.Complete));
@@ -116,9 +119,10 @@ namespace Roy_T.AStar.Tests
         [Test]
         public void ShouldFindPath__GridWithOneNode()
         {
-            var grid = Grid.CreateGridWithLateralConnections(new GridSize(1, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+            var velocity = Velocity.FromMetersPerSecond(1.0f);
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(1, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), velocity);
 
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(0, 0), grid);
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(0, 0), grid, velocity);
 
             Assert.That(path.Type, Is.EqualTo(PathType.Complete));
             Assert.That(path.Edges.Count, Is.EqualTo(0));
@@ -127,54 +131,14 @@ namespace Roy_T.AStar.Tests
         [Test]
         public void ShouldFindClosestApproach__GridWithoutConnections()
         {
-            var grid = Grid.CreateGridWithLateralConnections(new GridSize(2, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+            var velocity = Velocity.FromMetersPerSecond(1.0f);
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(2, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), velocity);
             grid.DisconnectNode(new GridPosition(1, 0));
 
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid, velocity);
 
             Assert.That(path.Type, Is.EqualTo(PathType.ClosestApproach));
             Assert.That(path.Edges.Count, Is.EqualTo(0));
-        }
-
-        [Test]
-        public void ShouldFindFastestPath__FastEdgeStartsOutsideGrid()
-        {
-            // One slow step from A to B, or a detour via C. C is not in the grid
-            var nodeA = new Node(new Position(0, 0));
-            var nodeB = new Node(new Position(3, 0));
-            var nodeC = new Node(new Position(-1, 0));
-
-            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(1));
-            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
-            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(4));
-
-            var grid = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeA }, { nodeB } });
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
-
-            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
-            Assert.That(path.Edges.Count, Is.EqualTo(2));
-            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(2)));
-        }
-
-        [Test]
-        public void ShouldFindFastestPath__NodeIsRemovedFromGrid()
-        {
-            var nodeA = new Node(new Position(0, 0));
-            var nodeB = new Node(new Position(3, 0));
-            var nodeC = new Node(new Position(-1, 0));
-
-            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(1));
-            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
-            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(4));
-
-            var nodes = new Node[,] { { nodeA }, { nodeB }, { nodeC } };
-            var grid = Grid.CreateGridFrom2DArrayOfNodes(nodes);
-            nodes[2, 0] = null;
-
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
-
-            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
-            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(2)));
         }
 
         [Test]
@@ -307,7 +271,7 @@ namespace Roy_T.AStar.Tests
 
                 var start = RandomPosition();
                 var goal = RandomPosition();
-                var path = this.PathFinder.FindPath(start, goal, grid);
+                var path = this.PathFinder.FindPath(start, goal, grid, Velocity.FromMetersPerSecond(9));
 
                 if (FindDurations(grid.GetNode(start)).TryGetValue(grid.GetNode(goal), out var fastest))
                 {
@@ -360,8 +324,8 @@ namespace Roy_T.AStar.Tests
 
             for (var i = 0; i < 2; i++)
             {
-                Assert.That(this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(2, 0), first).Edges.Count, Is.EqualTo(2));
-                Assert.That(this.PathFinder.FindPath(new GridPosition(1, 0), new GridPosition(0, 0), second).Edges.Count, Is.EqualTo(1));
+                Assert.That(this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(2, 0), first, speed).Edges.Count, Is.EqualTo(2));
+                Assert.That(this.PathFinder.FindPath(new GridPosition(1, 0), new GridPosition(0, 0), second, speed).Edges.Count, Is.EqualTo(1));
             }
         }
 
@@ -533,24 +497,6 @@ namespace Roy_T.AStar.Tests
             Assert.That(car.Edges.Count, Is.EqualTo(2));
             Assert.That(bike.Edges.Count, Is.EqualTo(1));
             Assert.That(bike.Duration.Seconds, Is.EqualTo(24 * 60).Within(0.1f));
-        }
-
-        [Test]
-        public void ShouldUseSpeedLimits__NoSpeedGiven()
-        {
-            // The fastest edge starts at a node that is not in the grid
-            var nodeA = new Node(new Position(0, 0));
-            var nodeB = new Node(new Position(2, 0));
-            var nodeC = new Node(new Position(1, 0));
-
-            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
-            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(10));
-
-            var grid = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeA }, { nodeB } });
-            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
-
-            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
-            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(1.1f)));
         }
 
         [TestCase(0.0f)]
