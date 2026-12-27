@@ -135,6 +135,47 @@ namespace Roy_T.AStar.Tests
         }
 
         [Test]
+        public void ShouldFindFastestPath__FastEdgeStartsOutsideGrid()
+        {
+            // One slow step from A to B, or a detour via C. C is not in the grid
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(3, 0));
+            var nodeC = new Node(new Position(-1, 0));
+
+            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(1));
+            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
+            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(4));
+
+            var grid = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeA }, { nodeB } });
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges.Count, Is.EqualTo(2));
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(2)));
+        }
+
+        [Test]
+        public void ShouldFindFastestPath__NodeIsRemovedFromGrid()
+        {
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(3, 0));
+            var nodeC = new Node(new Position(-1, 0));
+
+            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(1));
+            nodeA.Connect(nodeC, Velocity.FromMetersPerSecond(1));
+            nodeC.Connect(nodeB, Velocity.FromMetersPerSecond(4));
+
+            var nodes = new Node[,] { { nodeA }, { nodeB }, { nodeC } };
+            var grid = Grid.CreateGridFrom2DArrayOfNodes(nodes);
+            nodes[2, 0] = null;
+
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(2)));
+        }
+
+        [Test]
         public void ShouldFindPath_AcyclicGraph()
         {
             var nodeA = new Node(new Position(0, 0));

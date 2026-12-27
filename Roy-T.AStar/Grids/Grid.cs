@@ -92,6 +92,17 @@ namespace Roy_T.AStar.Grids
             this.GridSize = new GridSize(nodes.GetLength(0), nodes.GetLength(1));
             CheckGridSize(this.GridSize);
             this.Nodes = nodes;
+
+            for (var x = 0; x < this.Columns; x++)
+            {
+                for (var y = 0; y < this.Rows; y++)
+                {
+                    if (nodes[x, y] != null)
+                    {
+                        nodes[x, y].GridPosition = new GridPosition(x, y);
+                    }
+                }
+            }
         }
 
         private Grid(GridSize gridSize, Size cellSize)
@@ -108,7 +119,7 @@ namespace Roy_T.AStar.Grids
             {
                 for (var y = 0; y < this.Rows; y++)
                 {
-                    this.Nodes[x, y] = new Node(Position.FromOffset(cellSize.Width * x, cellSize.Height * y));
+                    this.Nodes[x, y] = new Node(Position.FromOffset(cellSize.Width * x, cellSize.Height * y)) { GridPosition = new GridPosition(x, y) };
                 }
             }
         }
@@ -254,6 +265,8 @@ namespace Roy_T.AStar.Grids
 
             fromNode.Connect(toNode, traversalVelocity);
         }
+
+        internal bool Contains(INode node) => node is Node gridNode && this.IsInsideGrid(gridNode.GridPosition) && this.GetNode(gridNode.GridPosition) == node;
 
         private bool IsInsideGrid(GridPosition position) => position.X >= 0 && position.X < this.Columns && position.Y >= 0 && position.Y < this.Rows;
     }

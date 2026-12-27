@@ -28,8 +28,7 @@ namespace Roy_T.AStar.Paths
             var startNode = grid.GetNode(start);
             var endNode = grid.GetNode(end);
 
-            // Without connections any velocity will do
-            var maximumVelocity = grid.GetAllNodes().SelectMany(n => n.Outgoing).Select(e => e.TraversalVelocity).DefaultIfEmpty(Velocity.FromMetersPerSecond(1.0f)).Max();
+            var maximumVelocity = FindMaximumVelocity(grid);
 
             return this.FindPath(startNode, endNode, maximumVelocity, null);
         }
@@ -93,6 +92,50 @@ namespace Roy_T.AStar.Paths
             this.Nodes.Clear();
             this.PathReconstructor.Clear();
             this.NodeClosestToGoal = null;
+        }
+
+        private static Velocity FindMaximumVelocity(Grid grid)
+        {
+            var maximumVelocity = Velocity.FromMetersPerSecond(0.0f);
+            var nodes = new List<INode>(grid.GetAllNodes());
+            var outside = new HashSet<INode>(ReferenceComparer.Instance);
+
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                if (nodes[i] == null)
+                {
+                    continue;
+                }
+
+                foreach (var edge in nodes[i].Outgoing)
+                {
+                    if (edge.TraversalVelocity > maximumVelocity)
+                    {
+                        maximumVelocity = edge.TraversalVelocity;
+                    }
+
+                    // An edge can lead out of the grid, the nodes there can have faster edges
+                    if (!grid.Contains(edge.End) && outside.Add(edge.End))
+                    {
+                        nodes.Add(edge.End);
+                    }
+                }
+            }
+
+            // Without connections any velocity will do
+            return maximumVelocity.MetersPerSecond > 0.0f ? maximumVelocity : Velocity.FromMetersPerSecond(1.0f);
+        }
+
+        /// <summary>
+        /// A custom INode can have its own Equals, but here every node counts
+        /// </summary>
+        private sealed class ReferenceComparer : IEqualityComparer<INode>
+        {
+            public static readonly ReferenceComparer Instance = new ReferenceComparer();
+
+            public bool Equals(INode x, INode y) => ReferenceEquals(x, y);
+
+            public int GetHashCode(INode node) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(node);
         }
 
         private void AddFirstNode(INode start, INode goal, Velocity maximumVelocity)
