@@ -21,18 +21,8 @@ namespace Roy_T.AStar.Paths
             this.Nodes = new Dictionary<INode, PathFinderNode>();
             this.PathReconstructor = new PathReconstructor();
         }
-
-        public Path FindPath(GridPosition start, GridPosition end, Grid grid)
-        {
-            var startNode = grid.GetNode(start);
-            var endNode = grid.GetNode(end);
-
-            // Without connections any velocity will do
-            var maximumVelocity = grid.GetAllNodes().SelectMany(n => n.Outgoing).Select(e => e.TraversalVelocity).DefaultIfEmpty(Velocity.FromMetersPerSecond(1.0f)).Max();
-
-            return this.FindPath(startNode, endNode, maximumVelocity);
-        }
-
+        
+        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>        
         public Path FindPath(GridPosition start, GridPosition end, Grid grid, Velocity maximumVelocity)
         {
             var startNode = grid.GetNode(start);
@@ -41,6 +31,7 @@ namespace Roy_T.AStar.Paths
             return this.FindPath(startNode, endNode, maximumVelocity);
         }
 
+        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
         public Path FindPath(INode start, INode goal, Velocity maximumVelocity)
         {
             this.ResetState();
