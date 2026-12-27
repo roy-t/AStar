@@ -85,6 +85,11 @@ The goal of this library is to make the path finding extremely fast. Even for hu
 
 This library is so fast because of the underlying data models we used. Especially the `MinHeap` data structure makes sure that we can efficiently look up the best candidates to advance the path. Another advantage is that most of the calculations (like costs of edges) are precomputed when building the graph. Which saves time when searching for a path.
 
+## Performance Considerations
+In most cases you should create one `PathFinder` and reuse it. A `PathFinder` holds on to the memory it used for previous searches, so reusing it avoids unnecessary allocations. This works best when your searches are all roughly the same size. A `PathFinder` is not thread-safe, so use a separate one for each thread.
+
+The memory a `PathFinder` holds on to grows with the largest search it has done, and it has to be cleaned up before every new search. This means that one very large search makes all the small searches after it a bit slower. If you only occasionally do a very large search, consider creating a new `PathFinder` for it, and keep reusing another one for your small searches.
+
 ## Viewer
 This code repository contains a WPF application which you can use to visualize the pathfinding algorithm. Right click nodes to remove them, it will automatically update the best path. You can also use the options in the graph menu to create different types of grids/graphs, and to randomize the traversal velocity of the edges. Remember: A* will always find the fastest path, not the shortest path!
 
