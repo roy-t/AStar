@@ -10,11 +10,15 @@ namespace Roy_T.AStar.Paths
 {
     public sealed class PathFinder
     {
-        private readonly MinHeap<PathFinderNode> Interesting;
-        private readonly Dictionary<INode, PathFinderNode> Nodes;
-        private readonly PathReconstructor PathReconstructor;
+        private const int LargeSearch = 10000;
+        private const int SmallSearchesBeforeReset = 100;
 
+        private readonly MinHeap<PathFinderNode> Interesting;
+
+        private Dictionary<INode, PathFinderNode> Nodes;
+        private PathReconstructor PathReconstructor;
         private PathFinderNode NodeClosestToGoal;
+        private int SmallSearchesLeft;
 
         public PathFinder()
         {
@@ -89,9 +93,26 @@ namespace Roy_T.AStar.Paths
         private void ResetState()
         {
             this.Interesting.Clear();
+            this.NodeClosestToGoal = null;
+
+            // Clearing a dictionary takes as long as it was large once, even if it is almost empty now.
+            // So start with new ones if there are only small searches after a large one.
+            if (this.Nodes.Count > LargeSearch)
+            {
+                this.SmallSearchesLeft = SmallSearchesBeforeReset;
+            }
+            else if (this.SmallSearchesLeft > 0)
+            {
+                this.SmallSearchesLeft--;
+                if (this.SmallSearchesLeft == 0)
+                {
+                    this.Nodes = new Dictionary<INode, PathFinderNode>();
+                    this.PathReconstructor = new PathReconstructor();
+                }
+            }
+
             this.Nodes.Clear();
             this.PathReconstructor.Clear();
-            this.NodeClosestToGoal = null;
         }
 
         private static Velocity FindMaximumVelocity(Grid grid)
