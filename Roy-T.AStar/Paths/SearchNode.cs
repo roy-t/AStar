@@ -1,5 +1,4 @@
 ﻿using Roy_T.AStar.Graphs;
-using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Paths
 {
@@ -10,8 +9,16 @@ namespace Roy_T.AStar.Paths
     {
         public INode Node;
         public IEdge CameFrom;
-        public Duration DurationSoFar;
-        public Duration ExpectedRemainingTime;
+
+        /// <summary>
+        /// In seconds. This is a double, because with floats two paths that are just as fast can get a different time
+        /// </summary>
+        public double TimeSoFar;
+
+        /// <summary>
+        /// In seconds
+        /// </summary>
+        public double ExpectedRemainingTime;
 
         /// <summary>
         /// The place in the heap, or -1 if the node is not in the heap

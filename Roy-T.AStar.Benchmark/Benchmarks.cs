@@ -1,4 +1,5 @@
-﻿using BenchmarkDotNet.Attributes;
+﻿using System;
+using BenchmarkDotNet.Attributes;
 using Roy_T.AStar.Grids;
 using Roy_T.AStar.Paths;
 using Roy_T.AStar.Primitives;
@@ -13,6 +14,8 @@ namespace Roy_T.AStar.Benchmark
         private static readonly Velocity MaxSpeed = Velocity.FromKilometersPerHour(100);
 
         private readonly PathFinder PathFinder;
+        private readonly PathFinder PathFinderForGrid;
+        private readonly GridPosition[] RandomPositions;
 
         private readonly Grid Grid;
         private readonly Grid GridWithGradient;
@@ -29,6 +32,15 @@ namespace Roy_T.AStar.Benchmark
             var cellSize = new Size(Distance.FromMeters(1), Distance.FromMeters(1));
 
             this.Grid = Grid.CreateGridWithLateralAndDiagonalConnections(gridSize, cellSize, MaxSpeed);
+
+            this.PathFinderForGrid = new PathFinder(this.Grid);
+
+            var random = new Random(1);
+            this.RandomPositions = new GridPosition[400];
+            for (var i = 0; i < this.RandomPositions.Length; i++)
+            {
+                this.RandomPositions[i] = new GridPosition(random.Next(gridSize.Columns), random.Next(gridSize.Rows));
+            }
 
             this.GridWithGradient = Grid.CreateGridWithLateralAndDiagonalConnections(gridSize, cellSize, MaxSpeed);
             GridBuilder.SetGradientLimits(this.GridWithGradient);
@@ -99,6 +111,20 @@ namespace Roy_T.AStar.Benchmark
                 this.GridWithGradient.GetNode(GridPosition.Zero),
                 this.GridWithGradient.GetNode(new GridPosition(this.GridWithGradient.Columns - 1, this.GridWithGradient.Rows - 1)),
                 maxSpeed);
+        }
+
+        [Benchmark(OperationsPerInvoke = 200)]
+        public void GridRandomPathsBench() => this.FindRandomPaths(this.PathFinder);
+
+        [Benchmark(OperationsPerInvoke = 200)]
+        public void GridRandomPathsCountStepsBench() => this.FindRandomPaths(this.PathFinderForGrid);
+
+        private void FindRandomPaths(PathFinder pathFinder)
+        {
+            for (var i = 0; i < this.RandomPositions.Length; i += 2)
+            {
+                pathFinder.FindPath(this.RandomPositions[i], this.RandomPositions[i + 1], this.Grid, MaxSpeed);
+            }
         }
     }
 }

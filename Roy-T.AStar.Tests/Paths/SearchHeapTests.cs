@@ -28,7 +28,7 @@ namespace Roy_T.AStar.Tests.Paths
 
             for (var id = 0; id < times.Length; id++)
             {
-                this.Heap.InsertOrMoveUp(id, Duration.FromSeconds(times[id]));
+                this.Heap.InsertOrMoveUp(id, times[id], 0.0);
             }
 
             Assert.That(this.Extract(times), Is.EqualTo(times.OrderBy(t => t)));
@@ -43,11 +43,11 @@ namespace Roy_T.AStar.Tests.Paths
 
             for (var id = 0; id < times.Length; id++)
             {
-                this.Heap.InsertOrMoveUp(id, Duration.FromSeconds(times[id]));
+                this.Heap.InsertOrMoveUp(id, times[id], 0.0);
 
                 var faster = random.Next(id + 1);
                 times[faster] -= random.Next(100);
-                this.Heap.InsertOrMoveUp(faster, Duration.FromSeconds(times[faster]));
+                this.Heap.InsertOrMoveUp(faster, times[faster], 0.0);
             }
 
             Assert.That(this.Heap.Count, Is.EqualTo(times.Length));
@@ -63,7 +63,7 @@ namespace Roy_T.AStar.Tests.Paths
 
             for (var id = 0; id < times.Length; id++)
             {
-                this.Heap.InsertOrMoveUp(id, Duration.FromSeconds(times[id]));
+                this.Heap.InsertOrMoveUp(id, times[id], 0.0);
             }
 
             for (var i = 0; i < 1000; i++)
@@ -74,12 +74,26 @@ namespace Roy_T.AStar.Tests.Paths
                 // Give a random one a shorter time, and put the extracted one back
                 var other = random.Next(times.Length);
                 times[other] -= random.Next(20);
-                this.Heap.InsertOrMoveUp(other, Duration.FromSeconds(times[other]));
-                this.Heap.InsertOrMoveUp(id, Duration.FromSeconds(times[id]));
+                this.Heap.InsertOrMoveUp(other, times[other], 0.0);
+                this.Heap.InsertOrMoveUp(id, times[id], 0.0);
                 Assert.That(this.Heap.Count, Is.EqualTo(times.Length));
             }
 
             Assert.That(this.Extract(times), Is.EqualTo(times.OrderBy(t => t)));
+        }
+
+        [Test]
+        public void ShouldPreferNodeCloserToGoal__SameTotalTime()
+        {
+            var remainingTimes = new float[] { 4, 2, 7, 1, 5, 3, 6 };
+            this.AddNodes(remainingTimes);
+
+            for (var id = 0; id < remainingTimes.Length; id++)
+            {
+                this.Heap.InsertOrMoveUp(id, 10.0, remainingTimes[id]);
+            }
+
+            Assert.That(this.Extract(remainingTimes), Is.EqualTo(new float[] { 1, 2, 3, 4, 5, 6, 7 }));
         }
 
         private void AddNodes(float[] times)

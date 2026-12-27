@@ -92,7 +92,7 @@ namespace Roy_T.AStar.Grids
             this.GridSize = new GridSize(nodes.GetLength(0), nodes.GetLength(1));
             CheckGridSize(this.GridSize);
             this.Nodes = nodes;
-            var key = new GridKey(this.GridSize);
+            this.Key = new GridKey(this.GridSize);
 
             for (var x = 0; x < this.Columns; x++)
             {
@@ -101,7 +101,7 @@ namespace Roy_T.AStar.Grids
                     if (nodes[x, y] != null)
                     {
                         nodes[x, y].GridPosition = new GridPosition(x, y);
-                        nodes[x, y].GridKey = key;
+                        nodes[x, y].GridKey = this.Key;
                     }
                 }
             }
@@ -111,14 +111,13 @@ namespace Roy_T.AStar.Grids
         {
             this.GridSize = gridSize;
             this.Nodes = new Node[gridSize.Columns, gridSize.Rows];
+            this.Key = new GridKey(gridSize);
 
             this.CreateNodes(cellSize);
         }
 
         private void CreateNodes(Size cellSize)
         {
-            var key = new GridKey(this.GridSize);
-
             for (var x = 0; x < this.Columns; x++)
             {
                 for (var y = 0; y < this.Rows; y++)
@@ -126,7 +125,7 @@ namespace Roy_T.AStar.Grids
                     this.Nodes[x, y] = new Node(Position.FromOffset(cellSize.Width * x, cellSize.Height * y))
                     {
                         GridPosition = new GridPosition(x, y),
-                        GridKey = key
+                        GridKey = this.Key
                     };
                 }
             }
@@ -187,6 +186,8 @@ namespace Roy_T.AStar.Grids
         public int Columns => this.GridSize.Columns;
 
         public int Rows => this.GridSize.Rows;
+
+        internal GridKey Key { get; }
 
         public INode GetNode(GridPosition position) => this.Nodes[position.X, position.Y];
 

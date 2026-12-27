@@ -10,11 +10,25 @@ namespace Roy_T.AStar.Paths
     {
         private readonly SearchNodes Nodes;
         private readonly SearchHeap Interesting;
+        private readonly GridSteps GridSteps;
 
         public PathFinder()
         {
             this.Nodes = new SearchNodes();
             this.Interesting = new SearchHeap(this.Nodes);
+        }
+
+        /// <summary>
+        /// Finds paths in this grid a lot faster if there is not much in the way, because it counts the steps to the goal
+        /// instead of using a straight line. That only works if every node is only connected to the nodes next to it, otherwise
+        /// this is the same as a normal PathFinder. This looks at all connections in the grid once. After that you can change
+        /// velocities, remove connections and put those back. Create a new PathFinder if you add other connections,
+        /// replace nodes or put them in another grid.
+        /// </summary>
+        public PathFinder(Grid grid)
+            : this()
+        {
+            this.GridSteps = GridSteps.Find(grid);
         }
 
         /// <param name="maximumVelocity">
@@ -44,8 +58,11 @@ namespace Roy_T.AStar.Paths
             this.Interesting.Clear();
             this.Nodes.StartSearch(start, goal);
 
+            var countSteps = this.GridSteps != null && this.GridSteps.StartSearch(start, goal, maximumVelocity);
+
             var closestToGoal = this.Nodes.GetId(start);
-            this.AddNode(closestToGoal, start, null, Duration.Zero, goal, maximumVelocity);
+            var closestDistance = DistanceBetween(start.Position, goal.Position);
+            this.AddNode(closestToGoal, start, null, 0.0, goal, maximumVelocity, countSteps);
 
             while (this.Interesting.Count > 0)
             {
@@ -56,12 +73,14 @@ namespace Roy_T.AStar.Paths
                     return this.ConstructPathTo(id, PathType.Complete, maximumVelocity);
                 }
 
-                if (this.Nodes[id].ExpectedRemainingTime < this.Nodes[closestToGoal].ExpectedRemainingTime)
+                var distance = DistanceBetween(node.Position, goal.Position);
+                if (distance < closestDistance)
                 {
                     closestToGoal = id;
+                    closestDistance = distance;
                 }
 
-                var durationSoFar = this.Nodes[id].DurationSoFar;
+                var timeSoFar = this.Nodes[id].TimeSoFar;
                 var outgoing = node.Outgoing;
 
                 // A foreach would create a new enumerator for every node
@@ -70,7 +89,7 @@ namespace Roy_T.AStar.Paths
                     var edge = outgoing[i];
                     var oppositeNode = edge.End;
                     var oppositeId = this.Nodes.GetId(oppositeNode);
-                    var costSoFar = durationSoFar + TraversalDuration(edge, maximumVelocity);
+                    var costSoFar = timeSoFar + TraversalDuration(edge, maximumVelocity).Seconds;
 
                     if (this.Nodes.IsFound(oppositeId))
                     {
@@ -78,7 +97,7 @@ namespace Roy_T.AStar.Paths
                     }
                     else
                     {
-                        this.AddNode(oppositeId, oppositeNode, edge, costSoFar, goal, maximumVelocity);
+                        this.AddNode(oppositeId, oppositeNode, edge, costSoFar, goal, maximumVelocity, countSteps);
                     }
                 }
             }
@@ -86,31 +105,43 @@ namespace Roy_T.AStar.Paths
             return this.ConstructPathTo(closestToGoal, PathType.ClosestApproach, maximumVelocity);
         }
 
-        private void AddNode(int id, INode node, IEdge cameFrom, Duration durationSoFar, INode goal, Velocity maximumVelocity)
+        private static double DistanceBetween(Position a, Position b)
         {
+            var x = (double)a.X - b.X;
+            var y = (double)a.Y - b.Y;
+
+            return Math.Sqrt((x * x) + (y * y));
+        }
+
+        private void AddNode(int id, INode node, IEdge cameFrom, double timeSoFar, INode goal, Velocity maximumVelocity, bool countSteps)
+        {
+            var expectedRemainingTime = countSteps
+                ? this.GridSteps.GetExpectedTime(node)
+                : ExpectedDuration(node, goal, maximumVelocity).Seconds;
+
             var searchNode = new SearchNode
             {
                 Node = node,
                 CameFrom = cameFrom,
-                DurationSoFar = durationSoFar,
-                ExpectedRemainingTime = ExpectedDuration(node, goal, maximumVelocity),
+                TimeSoFar = timeSoFar,
+                ExpectedRemainingTime = expectedRemainingTime,
                 HeapIndex = -1
             };
 
             this.Nodes.Add(id, searchNode);
-            this.Interesting.InsertOrMoveUp(id, durationSoFar + searchNode.ExpectedRemainingTime);
+            this.Interesting.InsertOrMoveUp(id, timeSoFar + expectedRemainingTime, expectedRemainingTime);
         }
 
-        private void UpdateNode(int id, INode node, IEdge cameFrom, Duration durationSoFar)
+        private void UpdateNode(int id, INode node, IEdge cameFrom, double timeSoFar)
         {
             ref var searchNode = ref this.Nodes[id];
-            if (searchNode.DurationSoFar > durationSoFar)
+            if (searchNode.TimeSoFar > timeSoFar)
             {
                 // Can be another object if a custom INode has its own Equals
                 searchNode.Node = node;
                 searchNode.CameFrom = cameFrom;
-                searchNode.DurationSoFar = durationSoFar;
-                this.Interesting.InsertOrMoveUp(id, durationSoFar + searchNode.ExpectedRemainingTime);
+                searchNode.TimeSoFar = timeSoFar;
+                this.Interesting.InsertOrMoveUp(id, timeSoFar + searchNode.ExpectedRemainingTime, searchNode.ExpectedRemainingTime);
             }
         }
 

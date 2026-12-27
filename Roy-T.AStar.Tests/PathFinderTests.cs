@@ -159,6 +159,30 @@ namespace Roy_T.AStar.Tests
             Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(20)));
         }
 
+        [TestCase(0)]
+        [TestCase(3000000)]
+        public void ShouldGoToClosestNode__LargeCoordinates(float x)
+        {
+            // The way via P ends at A, 1 m from the goal. The one via Q ends at B, 2 m from the goal
+            var speed = Velocity.FromMetersPerSecond(1);
+            var start = new Node(new Position(x, 0));
+            var nodeP = new Node(new Position(x, 4));
+            var nodeQ = new Node(new Position(x + 6, 0));
+            var nodeA = new Node(new Position(x + 5, 4));
+            var nodeB = new Node(new Position(x + 6, 2));
+            var goal = new Node(new Position(x + 6, 4));
+
+            start.Connect(nodeP, speed);
+            start.Connect(nodeQ, speed);
+            nodeP.Connect(nodeA, speed);
+            nodeQ.Connect(nodeB, speed);
+
+            var path = this.PathFinder.FindPath(start, goal, speed);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.ClosestApproach));
+            Assert.That(path.Edges[1].End, Is.SameAs(nodeA));
+        }
+
         [Test]
         public void ShouldGoToClosestCell__SmallDifference()
         {

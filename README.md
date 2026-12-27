@@ -78,6 +78,17 @@ Console.WriteLine($"type: {path.Type}, distance: {path.Distance}, duration {path
 // prints: "type: ClosestApproach, distance: 0.00m, duration 0.00s"
 ```
 
+### Grids without much in the way
+```csharp
+// This looks at all connections in the grid once, so use the same path finder for all paths in this grid
+var pathFinder = new PathFinder(grid);
+var path = pathFinder.FindPath(new GridPosition(0, 0), new GridPosition(9, 9), grid, traversalVelocity);
+```
+
+If you give the grid to the `PathFinder` it counts the steps to the goal, instead of using a straight line. Without much in the way that is a lot faster. Don't pass a velocity that is higher than the highest one in the grid, because then it has to look at more nodes.
+
+After that you can change velocities, remove connections and put those back. Create a new `PathFinder` if you add other connections, replace nodes or put them in another grid. If a node is connected to something else than the nodes next to it, this works the same as `new PathFinder()`.
+
 ## Details
 This library uses a graph for all the underlying path finding. But for convenience there is also a grid class. Using this grid class you will never know that you are dealing with graphs, unless if you want too of course ;).
 

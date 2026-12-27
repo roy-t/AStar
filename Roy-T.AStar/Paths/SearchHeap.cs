@@ -1,11 +1,11 @@
 ﻿using System;
-using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Paths
 {
     /// <summary>
     /// A min heap where every item has up to four children. That makes it less deep than a binary heap.
     /// The nodes know their place in it, so a node with a faster path can move up without searching for it.
+    /// If two nodes have the same expected total time, the one with the least time left comes first.
     /// </summary>
     internal sealed class SearchHeap
     {
@@ -28,7 +28,7 @@ namespace Roy_T.AStar.Paths
         /// <summary>
         /// Adds the node, or moves it up if it is in the heap already
         /// </summary>
-        public void InsertOrMoveUp(int id, Duration expectedTotalTime)
+        public void InsertOrMoveUp(int id, double expectedTotalTime, double expectedRemainingTime)
         {
             var index = this.Nodes[id].HeapIndex;
             if (index < 0)
@@ -41,10 +41,12 @@ namespace Roy_T.AStar.Paths
                 index = this.Count++;
             }
 
+            var item = new Item(id, expectedTotalTime, expectedRemainingTime);
+
             while (index > 0)
             {
                 var parentIndex = (index - 1) / Children;
-                if (!(expectedTotalTime < this.Items[parentIndex].ExpectedTotalTime))
+                if (!IsBefore(item, this.Items[parentIndex]))
                 {
                     break;
                 }
@@ -53,7 +55,7 @@ namespace Roy_T.AStar.Paths
                 index = parentIndex;
             }
 
-            this.Place(new Item(id, expectedTotalTime), index);
+            this.Place(item, index);
         }
 
         public int Extract()
@@ -86,13 +88,13 @@ namespace Roy_T.AStar.Paths
                 var end = Math.Min(firstChild + Children, this.Count);
                 for (var child = firstChild + 1; child < end; child++)
                 {
-                    if (this.Items[child].ExpectedTotalTime < this.Items[best].ExpectedTotalTime)
+                    if (IsBefore(this.Items[child], this.Items[best]))
                     {
                         best = child;
                     }
                 }
 
-                if (!(this.Items[best].ExpectedTotalTime < item.ExpectedTotalTime))
+                if (!IsBefore(this.Items[best], item))
                 {
                     break;
                 }
@@ -110,16 +112,22 @@ namespace Roy_T.AStar.Paths
             this.Nodes[item.Id].HeapIndex = index;
         }
 
-        private struct Item
+        private static bool IsBefore(in Item a, in Item b)
+            => a.ExpectedTotalTime < b.ExpectedTotalTime
+            || (a.ExpectedTotalTime == b.ExpectedTotalTime && a.ExpectedRemainingTime < b.ExpectedRemainingTime);
+
+        private readonly struct Item
         {
-            public Item(int id, Duration expectedTotalTime)
+            public Item(int id, double expectedTotalTime, double expectedRemainingTime)
             {
                 this.Id = id;
                 this.ExpectedTotalTime = expectedTotalTime;
+                this.ExpectedRemainingTime = expectedRemainingTime;
             }
 
             public int Id { get; }
-            public Duration ExpectedTotalTime { get; }
+            public double ExpectedTotalTime { get; }
+            public double ExpectedRemainingTime { get; }
         }
     }
 }
