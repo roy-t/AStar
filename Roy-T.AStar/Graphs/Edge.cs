@@ -1,4 +1,5 @@
-﻿using Roy_T.AStar.Primitives;
+﻿using System;
+using Roy_T.AStar.Primitives;
 
 namespace Roy_T.AStar.Graphs
 {
@@ -20,6 +21,12 @@ namespace Roy_T.AStar.Graphs
             get => this.traversalVelocity;
             set
             {
+                if (!(value.MetersPerSecond > 0.0f))
+                {
+                    throw new ArgumentOutOfRangeException(
+                        nameof(value), $"{nameof(this.TraversalVelocity)} is {value} but should be > 0.0 m/s");
+                }
+
                 this.traversalVelocity = value;
                 this.TraversalDuration = this.Distance / value;
             }
