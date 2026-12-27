@@ -111,6 +111,29 @@ namespace Roy_T.AStar.Tests
         }
 
         [Test]
+        public void ShouldFindPath__GridWithOneNode()
+        {
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(1, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(0, 0), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ShouldFindClosestApproach__GridWithoutConnections()
+        {
+            var grid = Grid.CreateGridWithLateralConnections(new GridSize(2, 1), new Size(Distance.FromMeters(1), Distance.FromMeters(1)), Velocity.FromMetersPerSecond(1));
+            grid.DisconnectNode(new GridPosition(1, 0));
+
+            var path = this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(1, 0), grid);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.ClosestApproach));
+            Assert.That(path.Edges.Count, Is.EqualTo(0));
+        }
+
+        [Test]
         public void ShouldFindPath_AcyclicGraph()
         {
             var nodeA = new Node(new Position(0, 0));
