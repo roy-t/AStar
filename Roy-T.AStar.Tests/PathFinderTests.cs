@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using NUnit.Framework;
 using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Grids;
@@ -268,6 +270,205 @@ namespace Roy_T.AStar.Tests
                 Assert.That(path.Type, Is.EqualTo(PathType.Complete));
                 Assert.That(path.Edges.Count, Is.EqualTo(3));
             }
+        }
+
+        [Test]
+        public void ShouldFindFastestPath__RandomGrids()
+        {
+            var random = new Random(3);
+
+            for (var i = 0; i < 300; i++)
+            {
+                var size = new GridSize(random.Next(1, 12), random.Next(1, 12));
+                var cellSize = new Size(Distance.FromMeters(1), Distance.FromMeters(1));
+                var grid = random.Next(2) == 0
+                    ? Grid.CreateGridWithLateralConnections(size, cellSize, Velocity.FromMetersPerSecond(1))
+                    : Grid.CreateGridWithLateralAndDiagonalConnections(size, cellSize, Velocity.FromMetersPerSecond(1));
+
+                GridPosition RandomPosition() => new GridPosition(random.Next(size.Columns), random.Next(size.Rows));
+
+                for (var hole = random.Next(size.Columns * size.Rows / 2); hole > 0; hole--)
+                {
+                    grid.DisconnectNode(RandomPosition());
+                }
+
+                // Also go through a node that is not in the grid
+                var outside = new Node(new Position(5, -3));
+                ((Node)grid.GetNode(RandomPosition())).Connect(outside, Velocity.FromMetersPerSecond(1));
+                outside.Connect(grid.GetNode(RandomPosition()), Velocity.FromMetersPerSecond(1));
+
+                foreach (var node in grid.GetAllNodes())
+                {
+                    foreach (var edge in node.Outgoing)
+                    {
+                        edge.TraversalVelocity = Velocity.FromMetersPerSecond(random.Next(1, 10));
+                    }
+                }
+
+                var start = RandomPosition();
+                var goal = RandomPosition();
+                var path = this.PathFinder.FindPath(start, goal, grid);
+
+                if (FindDurations(grid.GetNode(start)).TryGetValue(grid.GetNode(goal), out var fastest))
+                {
+                    Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+                    Assert.That(path.Duration.Seconds, Is.EqualTo(fastest).Within(0.001f));
+                }
+                else
+                {
+                    Assert.That(path.Type, Is.EqualTo(PathType.ClosestApproach));
+                }
+            }
+        }
+
+        // A slow but simple way to get the fastest durations to all nodes
+        private static Dictionary<INode, float> FindDurations(INode start)
+        {
+            var durations = new Dictionary<INode, float> { [start] = 0.0f };
+            var queue = new Queue<INode>();
+            queue.Enqueue(start);
+
+            while (queue.Count > 0)
+            {
+                var node = queue.Dequeue();
+                foreach (var edge in node.Outgoing)
+                {
+                    var duration = durations[node] + edge.TraversalDuration.Seconds;
+                    if (!durations.TryGetValue(edge.End, out var known) || duration < known)
+                    {
+                        durations[edge.End] = duration;
+                        queue.Enqueue(edge.End);
+                    }
+                }
+            }
+
+            return durations;
+        }
+
+        [Test]
+        public void ShouldFindPath__NodeIsInTwoGrids()
+        {
+            var speed = Velocity.FromMetersPerSecond(1);
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(1, 0));
+            var nodeC = new Node(new Position(2, 0));
+            nodeA.Connect(nodeB, speed);
+            nodeB.Connect(nodeC, speed);
+
+            var first = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeA }, { nodeB }, { nodeC } });
+            var second = Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { nodeB }, { nodeA } });
+
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.That(this.PathFinder.FindPath(new GridPosition(0, 0), new GridPosition(2, 0), first).Edges.Count, Is.EqualTo(2));
+                Assert.That(this.PathFinder.FindPath(new GridPosition(1, 0), new GridPosition(0, 0), second).Edges.Count, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void ShouldNotKeepOldGraphs()
+        {
+            var old = this.FindPathInNewGraph();
+
+            // A shorter search, so it doesn't overwrite everything of the previous one
+            var node = new Node(Position.Zero);
+            this.PathFinder.FindPath(node, node, Velocity.FromMetersPerSecond(1));
+
+            GC.Collect();
+            Assert.That(old.IsAlive, Is.False);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private WeakReference FindPathInNewGraph()
+        {
+            var nodeA = new Node(new Position(0, 0));
+            var nodeB = new Node(new Position(1, 0));
+            var nodeC = new Node(new Position(2, 0));
+            nodeA.Connect(nodeB, Velocity.FromMetersPerSecond(1));
+            nodeB.Connect(nodeC, Velocity.FromMetersPerSecond(1));
+
+            var path = this.PathFinder.FindPath(nodeA, nodeC, Velocity.FromMetersPerSecond(1));
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+
+            return new WeakReference(nodeA);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ShouldReachGoal__OtherNodeIsEqual(bool goalFirst)
+        {
+            var velocity = Velocity.FromMetersPerSecond(1);
+            var start = new Node(new Position(0, 0));
+            var viaA = new Node(new Position(1, 0));
+            var viaB = new Node(new Position(1, 0));
+            var goal = new EqualNode(new Position(2, 0));
+
+            start.Connect(goalFirst ? viaA : viaB, Velocity.FromMetersPerSecond(0.5f));
+            start.Connect(goalFirst ? viaB : viaA, Velocity.FromMetersPerSecond(0.5f));
+            start.Connect(new Node(new Position(1, 0)), Velocity.FromMetersPerSecond(0.5f));
+            start.Connect(new Node(new Position(1, 0)), velocity);
+            viaA.Connect(goal, velocity);
+            viaB.Connect(new EqualNode(new Position(2, 0)), velocity);
+
+            var path = this.PathFinder.FindPath(start, goal, velocity);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges[1].End, Is.SameAs(goal));
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(3)));
+        }
+
+        [Test]
+        public void ShouldUseFastestOfEqualNodes()
+        {
+            var velocity = Velocity.FromMetersPerSecond(2);
+            var start = new Node(new Position(0, 0));
+            var slow = new EqualNode(new Position(2, 0));
+            var fast = new EqualNode(new Position(2, 0));
+            var goal = new Node(new Position(4, 0));
+
+            start.Connect(slow, Velocity.FromMetersPerSecond(1));
+            start.Connect(fast, velocity);
+            fast.Outgoing.Add(new Edge(fast, goal, velocity));
+
+            var path = this.PathFinder.FindPath(start, goal, velocity);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges[0].End, Is.SameAs(fast));
+            Assert.That(path.Duration, Is.EqualTo(Duration.FromSeconds(2)));
+        }
+
+        [Test]
+        public void ShouldFindPath__SamePlaceInTwoGrids()
+        {
+            var velocity = Velocity.FromMetersPerSecond(1);
+            var start = new Node(new Position(0, 0));
+            var goal = new Node(new Position(1, 0));
+            start.Connect(goal, velocity);
+
+            // Both are in the first column and row of their last grid
+            Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { start } });
+            Grid.CreateGridFrom2DArrayOfNodes(new Node[,] { { goal } });
+
+            var path = this.PathFinder.FindPath(start, goal, velocity);
+
+            Assert.That(path.Type, Is.EqualTo(PathType.Complete));
+            Assert.That(path.Edges.Count, Is.EqualTo(1));
+        }
+
+        private sealed class EqualNode : INode
+        {
+            public EqualNode(Position position)
+            {
+                this.Position = position;
+            }
+
+            public Position Position { get; }
+            public IList<IEdge> Incoming { get; } = new List<IEdge>();
+            public IList<IEdge> Outgoing { get; } = new List<IEdge>();
+
+            public override bool Equals(object obj) => obj is EqualNode other && other.Position == this.Position;
+
+            public override int GetHashCode() => this.Position.GetHashCode();
         }
 
         [Test]

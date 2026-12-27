@@ -92,6 +92,7 @@ namespace Roy_T.AStar.Grids
             this.GridSize = new GridSize(nodes.GetLength(0), nodes.GetLength(1));
             CheckGridSize(this.GridSize);
             this.Nodes = nodes;
+            var key = new GridKey(this.GridSize);
 
             for (var x = 0; x < this.Columns; x++)
             {
@@ -100,6 +101,7 @@ namespace Roy_T.AStar.Grids
                     if (nodes[x, y] != null)
                     {
                         nodes[x, y].GridPosition = new GridPosition(x, y);
+                        nodes[x, y].GridKey = key;
                     }
                 }
             }
@@ -115,11 +117,17 @@ namespace Roy_T.AStar.Grids
 
         private void CreateNodes(Size cellSize)
         {
+            var key = new GridKey(this.GridSize);
+
             for (var x = 0; x < this.Columns; x++)
             {
                 for (var y = 0; y < this.Rows; y++)
                 {
-                    this.Nodes[x, y] = new Node(Position.FromOffset(cellSize.Width * x, cellSize.Height * y)) { GridPosition = new GridPosition(x, y) };
+                    this.Nodes[x, y] = new Node(Position.FromOffset(cellSize.Width * x, cellSize.Height * y))
+                    {
+                        GridPosition = new GridPosition(x, y),
+                        GridKey = key
+                    };
                 }
             }
         }

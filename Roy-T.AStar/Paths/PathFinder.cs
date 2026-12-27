@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using Roy_T.AStar.Collections;
 using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Grids;
 using Roy_T.AStar.Primitives;
@@ -10,21 +8,13 @@ namespace Roy_T.AStar.Paths
 {
     public sealed class PathFinder
     {
-        private const int LargeSearch = 10000;
-        private const int SmallSearchesBeforeReset = 100;
-
-        private readonly MinHeap<PathFinderNode> Interesting;
-
-        private Dictionary<INode, PathFinderNode> Nodes;
-        private PathReconstructor PathReconstructor;
-        private PathFinderNode NodeClosestToGoal;
-        private int SmallSearchesLeft;
+        private readonly SearchNodes Nodes;
+        private readonly SearchHeap Interesting;
 
         public PathFinder()
         {
-            this.Interesting = new MinHeap<PathFinderNode>();
-            this.Nodes = new Dictionary<INode, PathFinderNode>();
-            this.PathReconstructor = new PathReconstructor();
+            this.Nodes = new SearchNodes();
+            this.Interesting = new SearchHeap(this.Nodes);
         }
 
         public Path FindPath(GridPosition start, GridPosition end, Grid grid)
@@ -58,61 +48,114 @@ namespace Roy_T.AStar.Paths
 
         private Path FindPath(INode start, INode goal, Velocity maximumVelocity, Velocity? agentVelocity)
         {
-            this.ResetState();
-            this.AddFirstNode(start, goal, maximumVelocity);
+            this.Interesting.Clear();
+            this.Nodes.StartSearch(start, goal);
+
+            var closestToGoal = this.Nodes.GetId(start);
+            this.AddNode(closestToGoal, start, null, Duration.Zero, goal, maximumVelocity);
 
             while (this.Interesting.Count > 0)
             {
-                var current = this.Interesting.Extract();
-                if (GoalReached(goal, current))
+                var id = this.Interesting.Extract();
+                var node = this.Nodes[id].Node;
+                if (node == goal)
                 {
-                    return this.PathReconstructor.ConstructPathTo(current.Node, goal, agentVelocity);
+                    return this.ConstructPathTo(id, PathType.Complete, agentVelocity);
                 }
 
-                this.UpdateNodeClosestToGoal(current, goal);
-
-                foreach (var edge in current.Node.Outgoing)
+                if (this.Nodes[id].ExpectedRemainingTime < this.Nodes[closestToGoal].ExpectedRemainingTime
+                    && IsCloser(node.Position, this.Nodes[closestToGoal].Node.Position, goal.Position))
                 {
-                    var oppositeNode = edge.End;
-                    var costSoFar = current.DurationSoFar + TraversalDuration(edge, agentVelocity);
+                    closestToGoal = id;
+                }
 
-                    if (this.Nodes.TryGetValue(oppositeNode, out var node))
+                var durationSoFar = this.Nodes[id].DurationSoFar;
+                var outgoing = node.Outgoing;
+
+                // A foreach would create a new enumerator for every node
+                for (var i = 0; i < outgoing.Count; i++)
+                {
+                    var edge = outgoing[i];
+                    var oppositeNode = edge.End;
+                    var oppositeId = this.Nodes.GetId(oppositeNode);
+                    var costSoFar = durationSoFar + TraversalDuration(edge, agentVelocity);
+
+                    if (this.Nodes.IsFound(oppositeId))
                     {
-                        this.UpdateExistingNode(goal, maximumVelocity, current, edge, oppositeNode, costSoFar, node);
+                        this.UpdateNode(oppositeId, oppositeNode, edge, costSoFar);
                     }
                     else
                     {
-                        this.InsertNode(oppositeNode, edge, goal, costSoFar, maximumVelocity);
+                        this.AddNode(oppositeId, oppositeNode, edge, costSoFar, goal, maximumVelocity);
                     }
                 }
             }
 
-            return this.PathReconstructor.ConstructPathTo(this.NodeClosestToGoal.Node, goal, agentVelocity);
+            return this.ConstructPathTo(closestToGoal, PathType.ClosestApproach, agentVelocity);
         }
 
-        private void ResetState()
+        /// <summary>
+        /// The coordinates are rounded to a float. So two nodes that are just as close to the goal can look a little different.
+        /// The larger the coordinates, the larger that difference can be. A difference that small does not count, even if it is real
+        /// </summary>
+        private static bool IsCloser(Position position, Position closest, Position goal)
         {
-            this.Interesting.Clear();
-            this.NodeClosestToGoal = null;
+            var largest = Math.Max(LargestCoordinate(position), Math.Max(LargestCoordinate(closest), LargestCoordinate(goal)));
+            var rounding = largest * 0.0000004;
 
-            // Clearing a dictionary takes as long as it was large once, even if it is almost empty now.
-            // So start with new ones if there are only small searches after a large one.
-            if (this.Nodes.Count > LargeSearch)
+            return DistanceBetween(position, goal) < DistanceBetween(closest, goal) - rounding;
+        }
+
+        private static double LargestCoordinate(Position position) => Math.Max(Math.Abs(position.X), Math.Abs(position.Y));
+
+        private static double DistanceBetween(Position a, Position b)
+        {
+            var x = (double)a.X - b.X;
+            var y = (double)a.Y - b.Y;
+
+            return Math.Sqrt((x * x) + (y * y));
+        }
+
+        private void AddNode(int id, INode node, IEdge cameFrom, Duration durationSoFar, INode goal, Velocity maximumVelocity)
+        {
+            var searchNode = new SearchNode
             {
-                this.SmallSearchesLeft = SmallSearchesBeforeReset;
+                Node = node,
+                CameFrom = cameFrom,
+                DurationSoFar = durationSoFar,
+                ExpectedRemainingTime = ExpectedDuration(node, goal, maximumVelocity),
+                HeapIndex = -1
+            };
+
+            this.Nodes.Add(id, searchNode);
+            this.Interesting.InsertOrMoveUp(id, durationSoFar + searchNode.ExpectedRemainingTime);
+        }
+
+        private void UpdateNode(int id, INode node, IEdge cameFrom, Duration durationSoFar)
+        {
+            ref var searchNode = ref this.Nodes[id];
+            if (searchNode.DurationSoFar > durationSoFar)
+            {
+                // Can be another object if a custom INode has its own Equals
+                searchNode.Node = node;
+                searchNode.CameFrom = cameFrom;
+                searchNode.DurationSoFar = durationSoFar;
+                this.Interesting.InsertOrMoveUp(id, durationSoFar + searchNode.ExpectedRemainingTime);
             }
-            else if (this.SmallSearchesLeft > 0)
+        }
+
+        private Path ConstructPathTo(int id, PathType type, Velocity? agentVelocity)
+        {
+            var edges = new List<IEdge>();
+
+            for (var via = this.Nodes[id].CameFrom; via != null; via = this.Nodes[this.Nodes.GetId(via.Start)].CameFrom)
             {
-                this.SmallSearchesLeft--;
-                if (this.SmallSearchesLeft == 0)
-                {
-                    this.Nodes = new Dictionary<INode, PathFinderNode>();
-                    this.PathReconstructor = new PathReconstructor();
-                }
+                edges.Add(via);
             }
 
-            this.Nodes.Clear();
-            this.PathReconstructor.Clear();
+            edges.Reverse();
+
+            return new Path(type, edges, agentVelocity);
         }
 
         private static Velocity FindMaximumVelocity(Grid grid)
@@ -157,65 +200,6 @@ namespace Roy_T.AStar.Paths
             public bool Equals(INode x, INode y) => ReferenceEquals(x, y);
 
             public int GetHashCode(INode node) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(node);
-        }
-
-        private void AddFirstNode(INode start, INode goal, Velocity maximumVelocity)
-        {
-            var head = new PathFinderNode(start, Duration.Zero, ExpectedDuration(start, goal, maximumVelocity));
-            this.Interesting.Insert(head);
-            this.Nodes.Add(head.Node, head);
-            this.NodeClosestToGoal = head;
-        }
-
-        private static bool GoalReached(INode goal, PathFinderNode current) => current.Node == goal;
-
-        private void UpdateNodeClosestToGoal(PathFinderNode current, INode goal)
-        {
-            if (current.ExpectedRemainingTime < this.NodeClosestToGoal.ExpectedRemainingTime
-                && IsCloser(current.Node.Position, this.NodeClosestToGoal.Node.Position, goal.Position))
-            {
-                this.NodeClosestToGoal = current;
-            }
-        }
-
-        /// <summary>
-        /// The coordinates are rounded to a float. So two nodes that are just as close to the goal can look a little different.
-        /// The larger the coordinates, the larger that difference can be. A difference that small does not count, even if it is real
-        /// </summary>
-        private static bool IsCloser(Position position, Position closest, Position goal)
-        {
-            var largest = Math.Max(LargestCoordinate(position), Math.Max(LargestCoordinate(closest), LargestCoordinate(goal)));
-            var rounding = largest * 0.0000004;
-
-            return DistanceBetween(position, goal) < DistanceBetween(closest, goal) - rounding;
-        }
-
-        private static double LargestCoordinate(Position position) => Math.Max(Math.Abs(position.X), Math.Abs(position.Y));
-
-        private static double DistanceBetween(Position a, Position b)
-        {
-            var x = (double)a.X - b.X;
-            var y = (double)a.Y - b.Y;
-
-            return Math.Sqrt((x * x) + (y * y));
-        }
-
-        private void UpdateExistingNode(INode goal, Velocity maximumVelocity, PathFinderNode current, IEdge edge, INode oppositeNode, Duration costSoFar, PathFinderNode node)
-        {
-            if (node.DurationSoFar > costSoFar)
-            {
-                this.Interesting.Remove(node);
-                this.InsertNode(oppositeNode, edge, goal, costSoFar, maximumVelocity);
-            }
-        }
-
-        private void InsertNode(INode current, IEdge via, INode goal, Duration costSoFar, Velocity maximumVelocity)
-        {
-            this.PathReconstructor.SetCameFrom(current, via);
-
-            var node = new PathFinderNode(current, costSoFar, ExpectedDuration(current, goal, maximumVelocity));
-            this.Interesting.Insert(node);
-            this.Nodes[current] = node;
         }
 
         public static Duration ExpectedDuration(INode a, INode b, Velocity maximumVelocity)

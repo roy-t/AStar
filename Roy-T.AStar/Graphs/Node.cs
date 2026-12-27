@@ -24,6 +24,11 @@ namespace Roy_T.AStar.Graphs
         /// </summary>
         internal GridPosition GridPosition { get; set; }
 
+        /// <summary>
+        /// The key of that grid, or null if this node was never in a grid
+        /// </summary>
+        internal GridKey GridKey { get; set; }
+
         public void Connect(INode node, Velocity traversalVelocity)
         {
             var edge = new Edge(this, node, traversalVelocity);
