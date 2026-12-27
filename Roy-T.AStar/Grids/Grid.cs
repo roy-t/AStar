@@ -80,7 +80,7 @@ namespace Roy_T.AStar.Grids
                     nameof(cellSize), $"Argument {nameof(cellSize.Height)} is {cellSize.Height} but should be > {Distance.Zero}");
             }
 
-            if (defaultSpeed.MetersPerSecond <= 0.0f)
+            if (!(defaultSpeed.MetersPerSecond > 0.0f))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(defaultSpeed), $"Argument {nameof(defaultSpeed)} is {defaultSpeed} but should be > 0.0 m/s");

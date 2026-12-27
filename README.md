@@ -45,7 +45,7 @@ using Roy_T.AStar.Primitives;
 using Roy_T.AStar.Paths;
 
 // The agent drives a car that can go at most 140KM/h
-var maxAgentSeed = Velocity.FromKilometersPerHour(140);
+var maxAgentSpeed = Velocity.FromKilometersPerHour(140);
 
 // Create directed graph with node a and b, and a one-way direction from a to b
 var nodeA = new Node(Position.Zero);
@@ -85,6 +85,11 @@ The goal of this library is to make the path finding extremely fast. Even for hu
 
 This library is so fast because of the underlying data models we used. Especially the `MinHeap` data structure makes sure that we can efficiently look up the best candidates to advance the path. Another advantage is that most of the calculations (like costs of edges) are precomputed when building the graph. Which saves time when searching for a path.
 
+## Performance Considerations
+In most cases you should create one `PathFinder` and reuse it. A `PathFinder` holds on to the memory it used for previous searches, so reusing it avoids unnecessary allocations. This works best when your searches are all roughly the same size. A `PathFinder` is not thread-safe, so use a separate one for each thread.
+
+The memory a `PathFinder` holds on to grows with the largest search it has done, and it has to be cleaned up before every new search. This means that one very large search makes all the small searches after it a bit slower. If you only occasionally do a very large search, consider creating a new `PathFinder` for it, and keep reusing another one for your small searches.
+
 ## Viewer
 This code repository contains a WPF application which you can use to visualize the pathfinding algorithm. Right click nodes to remove them, it will automatically update the best path. You can also use the options in the graph menu to create different types of grids/graphs, and to randomize the traversal velocity of the edges. Remember: A* will always find the fastest path, not the shortest path!
 
@@ -98,7 +103,7 @@ Previous versions, before 3.0, had a few features that are no longer available i
 If you disconnect a node from a grid at grid position (1,1), using `grid.DisconnectNode` you can also remove the diagonal connections from (0, 1) to (1, 0), (1, 0) to (2, 1), (2, 1) to (1, 2), (1, 2), to (0, 1) using the `grid.RemoveDiagonalConnectionsIntersectingWithNode` method. This mimics the behavior of preventing corner cutting, which was available in the path finder settings in previous versions, but is more efficient.
 
 ### Movement patterns
-If you have a grid you can mimic certain movement patterns. For example creating a grid using `Grids.CreateGridWithLateralConnections` will give you a grid where every agent can move only up/down and left/right between cells (like a rook in chess). You can also use `Grids.CreateGridWithDiagonalConnections` (your agent can move diagonally, like a bishop) or `Grid.CreateGridWithLateralAndDiagonalConnections` (your agent cann move both diagonally and laterally, like a queen). This method mimics movement patterns, but is more efficient.
+If you have a grid you can mimic certain movement patterns. For example creating a grid using `Grid.CreateGridWithLateralConnections` will give you a grid where every agent can move only up/down and left/right between cells (like a rook in chess). You can also use `Grid.CreateGridWithDiagonalConnections` (your agent can move diagonally, like a bishop) or `Grid.CreateGridWithLateralAndDiagonalConnections` (your agent cann move both diagonally and laterally, like a queen). This method mimics movement patterns, but is more efficient.
 
 ### Different agent sizes
 In a previous version (which was only available on GitHub, not on Nuget). You can define different agent shapes and sizes. Unfortunately this slowed down the path finding algorithm considerably. Consider having different graphs for different sized agents, where you manually block off corners where they can't fit. If you really want to support different agent shapes in one grid  I recommend using a different algorithm. For example the Explicit Corridor Map Model ([ECCM](https://www.staff.science.uu.nl/~gerae101/UU_crowd_simulation_publications_ecm.html)).

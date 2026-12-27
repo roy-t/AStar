@@ -23,16 +23,10 @@ namespace Roy_T.AStar.Paths
             this.PathReconstructor = new PathReconstructor();
         }
 
-        public Path FindPath(GridPosition start, GridPosition end, Grid grid)
-        {
-            var startNode = grid.GetNode(start);
-            var endNode = grid.GetNode(end);
-
-            var maximumVelocity = grid.GetAllNodes().SelectMany(n => n.Outgoing).Select(e => e.TraversalVelocity).Max();
-
-            return this.FindPath(startNode, endNode, maximumVelocity, null);
-        }
-
+        /// <param name="maximumVelocity">
+        /// The top speed of the agent. It never goes faster than this, even if an edge allows more.
+        /// If the agent has no top speed, pass the highest velocity of all edges.
+        /// </param>
         public Path FindPath(GridPosition start, GridPosition end, Grid grid, Velocity maximumVelocity)
         {
             var startNode = grid.GetNode(start);
@@ -41,6 +35,10 @@ namespace Roy_T.AStar.Paths
             return this.FindPath(startNode, endNode, maximumVelocity);
         }
 
+        /// <param name="maximumVelocity">
+        /// The top speed of the agent. It never goes faster than this, even if an edge allows more.
+        /// If the agent has no top speed, pass the highest velocity of all edges.
+        /// </param>
         public Path FindPath(INode start, INode goal, Velocity maximumVelocity)
         {
             if (!(maximumVelocity.MetersPerSecond > 0.0f))
@@ -49,11 +47,6 @@ namespace Roy_T.AStar.Paths
                     nameof(maximumVelocity), $"Argument {nameof(maximumVelocity)} is {maximumVelocity} but should be > 0.0 m/s");
             }
 
-            return this.FindPath(start, goal, maximumVelocity, maximumVelocity);
-        }
-
-        private Path FindPath(INode start, INode goal, Velocity maximumVelocity, Velocity? agentVelocity)
-        {
             this.ResetState();
             this.AddFirstNode(start, goal, maximumVelocity);
 
@@ -62,7 +55,7 @@ namespace Roy_T.AStar.Paths
                 var current = this.Interesting.Extract();
                 if (GoalReached(goal, current))
                 {
-                    return this.PathReconstructor.ConstructPathTo(current.Node, goal, agentVelocity);
+                    return this.PathReconstructor.ConstructPathTo(current.Node, goal, maximumVelocity);
                 }
 
                 this.UpdateNodeClosestToGoal(current);
@@ -70,7 +63,7 @@ namespace Roy_T.AStar.Paths
                 foreach (var edge in current.Node.Outgoing)
                 {
                     var oppositeNode = edge.End;
-                    var costSoFar = current.DurationSoFar + TraversalDuration(edge, agentVelocity);
+                    var costSoFar = current.DurationSoFar + TraversalDuration(edge, maximumVelocity);
 
                     if (this.Nodes.TryGetValue(oppositeNode, out var node))
                     {
@@ -83,7 +76,7 @@ namespace Roy_T.AStar.Paths
                 }
             }
 
-            return this.PathReconstructor.ConstructPathTo(this.NodeClosestToGoal.Node, goal, agentVelocity);
+            return this.PathReconstructor.ConstructPathTo(this.NodeClosestToGoal.Node, goal, maximumVelocity);
         }
 
         private void ResetState()

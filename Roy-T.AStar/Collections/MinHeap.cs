@@ -23,7 +23,7 @@ namespace Roy_T.AStar.Collections
         public void Insert(T item)
         {
             this.Items.Add(item);
-            this.SortItem(item);
+            this.SortItem(this.Items.Count - 1);
         }
 
         public T Extract()
@@ -38,20 +38,22 @@ namespace Roy_T.AStar.Collections
 
         public void Remove(T item)
         {
-            if (this.Count < 2)
+            var index = this.Items.IndexOf(item);
+            if (index < 0)
             {
-                this.Clear();
+                return;
             }
-            else
-            {
-                var index = this.Items.IndexOf(item);
-                if (index >= 0)
-                {
-                    this.Items[index] = this.Items[this.Items.Count - 1];
-                    this.Items.RemoveAt(this.Items.Count - 1);
 
-                    this.Heapify(0);
-                }
+            var lastIndex = this.Items.Count - 1;
+            var lastItem = this.Items[lastIndex];
+            this.Items.RemoveAt(lastIndex);
+
+            if (index < lastIndex)
+            {
+                // The last item can be too small or too large for this spot
+                this.Items[index] = lastItem;
+                this.SortItem(index);
+                this.Heapify(index);
             }
         }
 
@@ -63,9 +65,9 @@ namespace Roy_T.AStar.Collections
             this.Items.RemoveAt(this.Items.Count - 1);
         }
 
-        private void SortItem(T item)
+        private void SortItem(int index)
         {
-            var index = this.Items.Count - 1;
+            var item = this.Items[index];
 
             while (HasParent(index))
             {
