@@ -28,7 +28,7 @@ var traversalVelocity = Velocity.FromKilometersPerHour(100);
 var grid = Grid.CreateGridWithLateralConnections(gridSize, cellSize, traversalVelocity);
 
 var pathFinder = new PathFinder();
-var path = pathFinder.FindPath(new GridPosition(0, 0), new GridPosition(9, 9), grid);
+var path = pathFinder.FindPath(new GridPosition(0, 0), new GridPosition(9, 9), grid, traversalVelocity);
 
 Console.WriteLine($"type: {path.Type}, distance: {path.Distance}, duration {path.Duration}");
 // prints: "type: Complete, distance: 180.00m, duration 6.48s"
