@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Text;
 using System.Windows;
 using DynamicData;
 using Microsoft.Win32;
@@ -117,7 +118,7 @@ namespace Roy_T.AStar.Viewer
             SaveFileDialog saveFileDialog = new SaveFileDialog();
             saveFileDialog.Filter = "XML file (*.xml)|*.xml";
             if (saveFileDialog.ShowDialog() == true)
-                File.WriteAllText(saveFileDialog.FileName, GridSerializer.SerializeGrid(this.grid));
+                File.WriteAllText(saveFileDialog.FileName, GridSerializer.SerializeGrid(this.grid), Encoding.Unicode);
         }
 
         private void OpenGrid()
@@ -133,6 +134,12 @@ namespace Roy_T.AStar.Viewer
                 this.Models.AddRange(models);
 
                 this.startNode = this.Models.OfType<NodeModel>().FirstOrDefault();
+                if (this.startNode == null)
+                {
+                    // A grid without connections has nothing to show
+                    return;
+                }
+
                 this.startNode.NodeState = NodeState.Start;
 
                 this.endNode = this.Models.OfType<NodeModel>().LastOrDefault();
@@ -160,7 +167,7 @@ namespace Roy_T.AStar.Viewer
         {
             this.startNode = null;
             this.endNode = null;
-            this.outcome = string.Empty;
+            this.Outcome = string.Empty;
             this.Models.Clear();
         }
 
@@ -257,6 +264,7 @@ namespace Roy_T.AStar.Viewer
             }
             else
             {
+                this.Outcome = string.Empty;
                 this.ClearPath();
             }
         }
