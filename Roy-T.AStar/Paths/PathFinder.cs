@@ -17,7 +17,10 @@ namespace Roy_T.AStar.Paths
             this.Interesting = new SearchHeap(this.Nodes);
         }
 
-        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
+        /// <param name="maximumVelocity">
+        /// The top speed of the agent. It never goes faster than this, even if an edge allows more.
+        /// If the agent has no top speed, pass the highest velocity of all edges.
+        /// </param>
         public Path FindPath(GridPosition start, GridPosition end, Grid grid, Velocity maximumVelocity)
         {
             var startNode = grid.GetNode(start);
@@ -26,7 +29,10 @@ namespace Roy_T.AStar.Paths
             return this.FindPath(startNode, endNode, maximumVelocity);
         }
 
-        /// <param name="maximumVelocity">Pass the maximum velocity possible on any edge between two nodes.</param>
+        /// <param name="maximumVelocity">
+        /// The top speed of the agent. It never goes faster than this, even if an edge allows more.
+        /// If the agent has no top speed, pass the highest velocity of all edges.
+        /// </param>
         public Path FindPath(INode start, INode goal, Velocity maximumVelocity)
         {
             if (!(maximumVelocity.MetersPerSecond > 0.0f))
