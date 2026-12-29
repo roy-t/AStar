@@ -24,7 +24,7 @@ var cellSize = new Size(Distance.FromMeters(10), Distance.FromMeters(10));
 var traversalVelocity = Velocity.FromKilometersPerHour(100);
 
 // Create a new grid, each cell is laterally connected (like how a rook moves over a chess board, other options are available)
-// each cell is 10x10 meters large. The connection between cells can be traversed at 100KM/h.
+// each cell is 10x10 meters large. The fastest connection between cells can be traversed at 100KM/h.
 var grid = Grid.CreateGridWithLateralConnections(gridSize, cellSize, traversalVelocity);
 
 var pathFinder = new PathFinder();
@@ -44,10 +44,7 @@ using Roy_T.AStar.Graphs;
 using Roy_T.AStar.Primitives;
 using Roy_T.AStar.Paths;
 
-// The agent drives a car that can go at most 140KM/h
-var maxAgentSpeed = Velocity.FromKilometersPerHour(140);
-
-// Create directed graph with node a and b, and a one-way direction from a to b
+// Create directed graph with node a and b, and a one-way connection from a to b
 var nodeA = new Node(Position.Zero);
 var nodeB = new Node(new Position(10, 10));
 
@@ -56,7 +53,8 @@ var speedLimit = Velocity.FromKilometersPerHour(100);
 nodeA.Connect(nodeB, speedLimit);
 
 var pathFinder = new PathFinder();
-var path = pathFinder.FindPath(nodeA, nodeB, maximumVelocity: maxAgentSpeed);
+// Again pass the velocity of the fastest connection as maximumVelocity
+var path = pathFinder.FindPath(nodeA, nodeB, maximumVelocity: speedLimit);
 
 Console.WriteLine($"type: {path.Type}, distance: {path.Distance}, duration {path.Duration}");
 // prints: "type: Complete, distance: 14.14m, duration 0.51s"
@@ -106,4 +104,7 @@ If you disconnect a node from a grid at grid position (1,1), using `grid.Disconn
 If you have a grid you can mimic certain movement patterns. For example creating a grid using `Grid.CreateGridWithLateralConnections` will give you a grid where every agent can move only up/down and left/right between cells (like a rook in chess). You can also use `Grid.CreateGridWithDiagonalConnections` (your agent can move diagonally, like a bishop) or `Grid.CreateGridWithLateralAndDiagonalConnections` (your agent cann move both diagonally and laterally, like a queen). This method mimics movement patterns, but is more efficient.
 
 ### Different agent sizes
-In a previous version (which was only available on GitHub, not on Nuget). You can define different agent shapes and sizes. Unfortunately this slowed down the path finding algorithm considerably. Consider having different graphs for different sized agents, where you manually block off corners where they can't fit. If you really want to support different agent shapes in one grid  I recommend using a different algorithm. For example the Explicit Corridor Map Model ([ECCM](https://www.staff.science.uu.nl/~gerae101/UU_crowd_simulation_publications_ecm.html)).
+In a previous version (which was only available on GitHub, not on NuGet). You can define different agent shapes and sizes. Unfortunately this slowed down the path finding algorithm considerably. Consider having different graphs for different sized agents, where you manually block off corners where they can't fit. If you really want to support different agent shapes in one grid  I recommend using a different algorithm. For example the Explicit Corridor Map Model ([ECCM](https://www.staff.science.uu.nl/~gerae101/UU_crowd_simulation_publications_ecm.html)).
+
+### Different agent top speeds
+Past versions of this library gave the impression that it could generate paths for agents with different top speeds using the same graph. This is not true, instead use a separate graph per agent speed class.

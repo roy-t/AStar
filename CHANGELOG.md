@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to this library are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses [Semantic Versioning](https://semver.org/).
+## [4.0.0] - 2026-12-29
 
-## [4.0.0-alpha] - Unreleased
+Version 4.0.0 fixes several rare issues found in 3.0.2 through AI assisted fuzzing. In-line with SEMVER semantics the library got bumped to a new major version, since one overload was removed and several more stringent checks have been added that can now throw exceptions on existing code. In most cases 4.0.0 is a drop-in replacement for 3.0.2 though it can generate slightly different paths.
 
 ### Breaking changes
 - Removed `PathFinder.FindPath(GridPosition start, GridPosition end, Grid grid)`. It guessed the maximum velocity by looking only at connections that start inside the grid. If a grid was connected to nodes outside it, the path it found was not always the fastest. ([#64](https://github.com/roy-t/AStar/issues/64))
@@ -29,6 +29,3 @@ All notable changes to this library are documented in this file. The format is b
 ## [3.0.2] - 2020-08-05
 
 The last version before this changelog was started. See the [release on GitHub](https://github.com/roy-t/AStar/releases/tag/v3.0.2).
-
-[4.0.0-alpha]: https://github.com/roy-t/AStar/compare/v3.0.2...master
-[3.0.2]: https://github.com/roy-t/AStar/releases/tag/v3.0.2
